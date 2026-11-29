@@ -26,7 +26,7 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  language: 'id',
+  language: 'en',
   theme: 'dark',
   colorScheme: 'nord',
   accentColor: null,
@@ -93,7 +93,7 @@ export const useSettingsStore = defineStore('settings', () => {
     applyFont(current.value.fontText)
     applyFontMono(current.value.fontMono)
     applyFontSize(current.value.fontSize)
-    setLocale(current.value.language ?? 'id')
+    setLocale(current.value.language ?? 'en')
   }
 
   async function update(partial: Partial<Settings>) {

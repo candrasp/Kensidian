@@ -1,8 +1,11 @@
 use crate::error::{AppError, IpcError};
-use crate::models::{GitCommitInfo, GitStatus, IdeInfo};
+use crate::models::{GitCommitInfo, GitSecretFinding, GitStatus, IdeInfo};
 use crate::state::AppState;
+use regex::Regex;
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::OnceLock;
 use tauri::State;
 
 #[cfg(windows)]
@@ -39,6 +42,101 @@ fn normalize_remote_url(raw: &str) -> Option<String> {
 }
 
 const MAX_UNCOMMITTED_FILES_RETURNED: usize = 200;
+const MAX_SECRET_SCAN_FILES: usize = 50;
+const MAX_SECRET_SCAN_BYTES: u64 = 256 * 1024;
+
+fn is_sensitive_filename(rel_path: &str) -> bool {
+    let name = Path::new(rel_path)
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("")
+        .to_lowercase();
+
+    if name == ".env"
+        || (name.starts_with(".env.")
+            && !matches!(name.as_str(), ".env.example" | ".env.sample" | ".env.template"))
+    {
+        return true;
+    }
+
+    if matches!(
+        Path::new(&name).extension().and_then(|e| e.to_str()),
+        Some("pem" | "key" | "p12" | "pfx")
+    ) {
+        return true;
+    }
+
+    matches!(name.as_str(), "id_rsa" | "id_ed25519")
+        || ((name.contains("credentials")
+            || name.contains("service-account")
+            || name.contains("service_account"))
+            && name.ends_with(".json"))
+}
+
+fn secret_patterns() -> &'static [(&'static str, Regex)] {
+    static PATTERNS: OnceLock<Vec<(&'static str, Regex)>> = OnceLock::new();
+    PATTERNS.get_or_init(|| {
+        [
+            ("Private Key", r"-----BEGIN (?:RSA |EC |OPENSSH |PGP )?PRIVATE KEY-----"),
+            ("Google API Key", r"\bAIza[0-9A-Za-z_-]{35}\b"),
+            ("OpenAI/Anthropic Key", r"\b(?:sk-ant-[0-9A-Za-z_-]{20,}|sk-(?:proj-)?[0-9A-Za-z_-]{20,})\b"),
+            ("GitHub Token", r"\b(?:ghp_[0-9A-Za-z]{30,}|github_pat_[0-9A-Za-z_]{30,})\b"),
+            ("AWS Access Key", r"\bAKIA[0-9A-Z]{16}\b"),
+            ("Stripe Live Key", r"\bsk_live_[0-9A-Za-z]{24,}\b"),
+        ]
+        .into_iter()
+        .filter_map(|(label, pat)| Regex::new(pat).ok().map(|re| (label, re)))
+        .collect()
+    })
+}
+
+fn detect_secret_in_text(text: &str) -> Option<&'static str> {
+    secret_patterns()
+        .iter()
+        .find_map(|(label, re)| re.is_match(text).then_some(*label))
+}
+
+fn scan_file_for_secret(full: &Path, rel: &str) -> Option<GitSecretFinding> {
+    let meta = fs::metadata(full).ok()?;
+    if !meta.is_file() || meta.len() > MAX_SECRET_SCAN_BYTES {
+        return None;
+    }
+    let bytes = fs::read(full).ok()?;
+    if bytes.contains(&0) {
+        return None;
+    }
+    let text = String::from_utf8_lossy(&bytes);
+    detect_secret_in_text(&text).map(|kind| GitSecretFinding {
+        path: rel.to_string(),
+        kind: kind.into(),
+    })
+}
+
+fn scan_uncommitted_secrets(root: &Path, uncommitted_files: &[String]) -> Vec<GitSecretFinding> {
+    let mut findings = Vec::new();
+    let mut scanned = 0usize;
+
+    for rel in uncommitted_files {
+        if rel.ends_with('/') {
+            continue;
+        }
+        if is_sensitive_filename(rel) {
+            findings.push(GitSecretFinding {
+                path: rel.clone(),
+                kind: "Sensitive file".into(),
+            });
+            continue;
+        }
+        if scanned >= MAX_SECRET_SCAN_FILES {
+            continue;
+        }
+        scanned += 1;
+        if let Some(hit) = scan_file_for_secret(&root.join(rel), rel) {
+            findings.push(hit);
+        }
+    }
+    findings
+}
 
 const HEAVY_UNIGNORED_DIRS: &[&str] = &[
     "node_modules",
@@ -107,6 +205,7 @@ fn collect_git_status_sync(root: &Path, cached_remote: Option<Option<String>>) -
                 remote_url: None,
                 has_gitignore: false,
                 unignored_heavy_dirs: Vec::new(),
+                secret_findings: Vec::new(),
             },
             None,
         ));
@@ -158,6 +257,12 @@ fn collect_git_status_sync(root: &Path, cached_remote: Option<Option<String>>) -
             }
         }
     }
+
+    let secret_findings = if unignored_heavy_dirs.is_empty() {
+        scan_uncommitted_secrets(root, &uncommitted_files)
+    } else {
+        Vec::new()
+    };
 
     let uncommitted_count = uncommitted_files.len();
     uncommitted_files.truncate(MAX_UNCOMMITTED_FILES_RETURNED);
@@ -216,6 +321,7 @@ fn collect_git_status_sync(root: &Path, cached_remote: Option<Option<String>>) -
             remote_url: resolved_remote.clone(),
             has_gitignore,
             unignored_heavy_dirs,
+            secret_findings,
         },
         resolved_remote,
     ))
@@ -298,17 +404,62 @@ pub async fn project_open_terminal(state: State<'_, AppState>) -> Result<(), Ipc
 
     #[cfg(target_os = "windows")]
     {
-        let spawned = Command::new("cmd")
-            .args(&["/c", "start", "powershell"])
-            .current_dir(root)
-            .spawn();
+        let root_str = root.to_string_lossy().to_string();
 
-        if spawned.is_err() {
-            Command::new("powershell")
-                .current_dir(root)
-                .spawn()
-                .map_err(|e| AppError::Io(format!("failed to open terminal: {}", e)))?;
+        // 1. Windows Terminal (wt) — standar Windows 11, mendukung tab & profil
+        if Command::new("wt")
+            .args(&["-d", &root_str])
+            .creation_flags(0x08000000)
+            .spawn()
+            .is_ok()
+        {
+            return Ok(());
         }
+
+        // 2. PowerShell 7+ (pwsh) — cross-platform, modern
+        if Command::new("pwsh")
+            .args(&["-NoExit", "-Command", &format!("Set-Location '{}'", root_str)])
+            .creation_flags(0x08000000)
+            .spawn()
+            .is_ok()
+        {
+            return Ok(());
+        }
+
+        // 3. PowerShell 5 built-in
+        if Command::new("powershell")
+            .args(&["-NoExit", "-Command", &format!("Set-Location '{}'", root_str)])
+            .creation_flags(0x08000000)
+            .spawn()
+            .is_ok()
+        {
+            return Ok(());
+        }
+
+        // 4. Git Bash (sh.exe dari Git for Windows)
+        for git_bash in &[
+            r"C:\Program Files\Git\bin\bash.exe",
+            r"C:\Program Files (x86)\Git\bin\bash.exe",
+        ] {
+            let p = std::path::Path::new(git_bash);
+            if p.exists()
+                && Command::new(p)
+                    .arg("--login")
+                    .current_dir(root)
+                    .creation_flags(0x08000000)
+                    .spawn()
+                    .is_ok()
+            {
+                return Ok(());
+            }
+        }
+
+        // 5. cmd — fallback terakhir
+        Command::new("cmd")
+            .creation_flags(0x08000000)
+            .current_dir(root)
+            .spawn()
+            .map_err(|e| AppError::Io(format!("failed to open terminal: {}", e)))?;
     }
 
     #[cfg(target_os = "macos")]

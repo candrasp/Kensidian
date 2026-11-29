@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref } from 'vue'
 import type { EditorView } from '@codemirror/view'
 import {
   ContextMenuRoot,
@@ -9,7 +9,7 @@ import {
   ContextMenuItem,
   ContextMenuSeparator,
 } from 'reka-ui'
-import { t } from '@/lib/i18n/id'
+import { t } from '@/lib/i18n'
 import { useTabsStore } from '@/stores/tabs'
 import {
   toggleInlineMark,
@@ -23,7 +23,7 @@ const props = defineProps<{
 
 const tabsStore = useTabsStore()
 const hasSelection = ref(false)
-const itemClass = 'rounded-sm px-2.5 py-1.5 hover:bg-hover cursor-pointer outline-none select-none flex items-center justify-between text-xs text-fg'
+const itemClass = 'rounded-sm px-2.5 py-1.5 data-[highlighted]:bg-hover cursor-pointer outline-none select-none flex items-center justify-between text-xs text-fg'
 
 function checkSelection() {
   if (props.mode === 'edit' && props.view) {
@@ -101,7 +101,7 @@ function handleSelectAll() {
 
     <ContextMenuPortal>
       <ContextMenuContent
-        class="z-110 min-w-44 rounded-sm border border-line bg-panel-alt p-1 text-xs text-fg shadow-menu"
+        class="z-110 min-w-44 rounded-sm border border-line bg-panel-alt p-1 text-xs text-fg"
       >
         <!-- Cut / Copy -->
         <template v-if="hasSelection">
@@ -136,9 +136,9 @@ function handleSelectAll() {
           </template>
         </template>
 
-        <!-- No Selection: Paste / Select All -->
-        <template v-else>
-          <ContextMenuItem v-if="mode === 'edit'" :class="itemClass" @select="handlePaste">
+        <!-- No Selection: Paste / Select All (Edit mode only) -->
+        <template v-else-if="mode === 'edit'">
+          <ContextMenuItem :class="itemClass" @select="handlePaste">
             <span>{{ t.paste }}</span>
             <span class="text-fg-faint text-[10px]">Ctrl+V</span>
           </ContextMenuItem>
@@ -148,7 +148,7 @@ function handleSelectAll() {
           </ContextMenuItem>
         </template>
 
-        <ContextMenuSeparator class="my-1 h-px bg-line" />
+        <ContextMenuSeparator v-if="hasSelection || mode === 'edit'" class="my-1 h-px bg-line" />
 
         <!-- Toggle View/Edit Mode -->
         <ContextMenuItem :class="itemClass" @select="tabsStore.toggleMode()">

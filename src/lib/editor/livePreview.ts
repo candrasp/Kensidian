@@ -13,6 +13,7 @@ import { useTabsStore } from '@/stores/tabs'
 import { isImageFile } from '@/lib/markdown/image'
 import { blockPreview } from './blockPreview'
 import { colorSwatch } from './colorSwatch'
+import { htmlBlockPreview } from './htmlBlockPreview'
 import { mathPreview } from './mathPreview'
 import { createEntityDecoration, matchInlineFormatting } from './inlineDecorations'
 
@@ -406,7 +407,7 @@ function createPlugin(opts: { revealOnCursor: boolean }) {
   )
 }
 
-function openTarget(raw: string) {
+export function openTarget(raw: string) {
   if (/^https?:\/\//.test(raw)) {
     import('@tauri-apps/plugin-opener')
       .then(({ openUrl }) => openUrl(raw))
@@ -476,6 +477,7 @@ export function livePreview(opts: { revealOnCursor: boolean }): Extension {
     EditorView.atomicRanges.of((view) => view.plugin(plugin)?.hidden ?? Decoration.none),
     clickHandlers(!opts.revealOnCursor),
     blockPreview(opts),
+    htmlBlockPreview(opts),
     colorSwatch(),
     mathPreview(opts),
   ]

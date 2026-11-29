@@ -44,6 +44,7 @@ fn update_recent_vaults(app_state: &AppState, info: &VaultInfo) -> Result<(), Ap
         path: target_norm.clone(),
         name: info.name.clone(),
         is_project: info.is_project,
+        data_dir: None,
     });
 
     for item in raw_list {
@@ -55,6 +56,7 @@ fn update_recent_vaults(app_state: &AppState, info: &VaultInfo) -> Result<(), Ap
                 path: norm,
                 name: item.name,
                 is_project: item.is_project,
+                data_dir: None,
             });
         }
     }
@@ -87,6 +89,70 @@ fn detect_project_dir(path: &std::path::Path) -> bool {
     PROJECT_MARKERS.iter().any(|marker| path.join(marker).exists())
 }
 
+fn read_vault_config(dir: &std::path::Path) -> crate::models::VaultConfig {
+    let config_path = dir.join("config.json");
+    if !config_path.exists() {
+        return Default::default();
+    }
+    fs::read_to_string(&config_path)
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_default()
+}
+
+fn copy_dir_recursive(src: &std::path::Path, dst: &std::path::Path) -> Result<(), AppError> {
+    fs::create_dir_all(dst)?;
+    for entry in fs::read_dir(src)? {
+        let entry = entry?;
+        let target = dst.join(entry.file_name());
+        if entry.file_type()?.is_dir() {
+            copy_dir_recursive(&entry.path(), &target)?;
+        } else {
+            fs::copy(entry.path(), &target)?;
+        }
+    }
+    Ok(())
+}
+
+fn migrate_legacy_project_dir(legacy_dir: &std::path::Path, target_dir: &std::path::Path) {
+    if !legacy_dir.exists() || target_dir.exists() {
+        return;
+    }
+    let Some(parent) = target_dir.parent() else {
+        return;
+    };
+    if fs::create_dir_all(parent).is_err() {
+        return;
+    }
+
+    let staging = parent.join(format!(".tmp-migrate-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&staging);
+    if fs::create_dir_all(&staging).is_err() {
+        return;
+    }
+
+    for file_name in ["config.json", "workspace.json"] {
+        let src_file = legacy_dir.join(file_name);
+        if src_file.is_file() && fs::copy(&src_file, staging.join(file_name)).is_err() {
+            let _ = fs::remove_dir_all(&staging);
+            return;
+        }
+    }
+
+    let legacy_assets = legacy_dir.join("assets");
+    if legacy_assets.is_dir() && copy_dir_recursive(&legacy_assets, &staging.join("assets")).is_err() {
+        let _ = fs::remove_dir_all(&staging);
+        return;
+    }
+
+    if fs::rename(&staging, target_dir).is_err() {
+        let _ = fs::remove_dir_all(&staging);
+        return;
+    }
+
+    let _ = trash::delete(legacy_dir);
+}
+
 #[tauri::command]
 pub async fn vault_open(
     app: AppHandle,
@@ -94,6 +160,8 @@ pub async fn vault_open(
     path: String,
     is_project: Option<bool>,
 ) -> Result<VaultInfo, IpcError> {
+    let _open_guard = state.open_lock.lock().await;
+
     let path_buf = PathBuf::from(&path);
     if !path_buf.exists() || !path_buf.is_dir() {
         return Err(AppError::NotFound("directory does not exist".into()).into());
@@ -111,33 +179,44 @@ pub async fn vault_open(
         .trim_start_matches(r"\\?\")
         .to_string();
 
-    let detected_project = detect_project_dir(&path_buf);
-    let config_path = path_buf.join(".kensidian").join("config.json");
-    let mut vault_config: crate::models::VaultConfig = if config_path.exists() {
-        fs::read_to_string(&config_path)
-            .ok()
-            .and_then(|s| serde_json::from_str(&s).ok())
-            .unwrap_or_default()
-    } else {
-        Default::default()
-    };
-
-    let final_is_project = is_project.unwrap_or(false) || vault_config.is_project || detected_project;
-
-    let info = VaultInfo {
-        path: clean_path.clone(),
-        name,
-        is_project: final_is_project,
-    };
-
     // Gunakan PathBuf dari clean_path (tanpa UNC prefix) sebagai canonical_root
     // agar path_starts_with check di resolve() konsisten.
     let canonical_root = PathBuf::from(&clean_path);
+    let legacy_dir = canonical_root.join(".kensidian");
+    let project_dir = state.dirs.project_data_dir(&canonical_root);
+
+    let detected_project = detect_project_dir(&path_buf);
+    let mut vault_config = if project_dir.join("config.json").exists() {
+        read_vault_config(&project_dir)
+    } else {
+        read_vault_config(&legacy_dir)
+    };
+
+    let final_is_project = is_project.unwrap_or(false) || vault_config.is_project || detected_project;
+    let data_dir = if final_is_project {
+        migrate_legacy_project_dir(&legacy_dir, &project_dir);
+        project_dir
+    } else {
+        legacy_dir
+    };
+
+    let data_dir_str = data_dir
+        .to_string_lossy()
+        .trim_start_matches(r"\\?\")
+        .to_string();
+
+    let info = VaultInfo {
+        path: clean_path,
+        name,
+        is_project: final_is_project,
+        data_dir: Some(data_dir_str),
+    };
 
     let session = Arc::new(VaultSession::new(
         info.clone(),
         path_buf.clone(),
         canonical_root,
+        data_dir,
     ));
     let kensidian_dir = session.kensidian_dir();
     if !kensidian_dir.exists() {
@@ -320,6 +399,7 @@ pub async fn vault_list_recent(state: State<'_, AppState>) -> Result<Vec<VaultIn
                 path: norm,
                 name: item.name,
                 is_project: item.is_project,
+                data_dir: None,
             });
         }
     }
@@ -352,6 +432,7 @@ pub async fn vault_remove_recent(
                     path: norm,
                     name: item.name,
                     is_project: item.is_project,
+                    data_dir: None,
                 });
             }
         }

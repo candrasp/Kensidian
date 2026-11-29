@@ -9,7 +9,7 @@ import {
   ContextMenuItem,
   ContextMenuSeparator,
 } from 'reka-ui'
-import { t } from '@/lib/i18n/id'
+import { t } from '@/lib/i18n'
 import { ipc } from '@/lib/ipc'
 import type { FileEntry, ItemStyle } from '@/lib/ipc/types'
 import ItemIcon from './ItemIcon.vue'
@@ -44,7 +44,7 @@ const emit = defineEmits<{
 
 const editName = ref('')
 const inputRef = ref<HTMLInputElement | null>(null)
-const itemClass = 'rounded-sm px-2 py-1.5 hover:bg-hover cursor-pointer outline-none select-none flex items-center'
+const itemClass = 'rounded-sm px-2 py-1.5 data-[highlighted]:bg-hover cursor-pointer outline-none select-none flex items-center'
 
 const displayName = computed(() => {
   return props.entry.kind === 'file' ? props.entry.name.replace(/\.md$/, '') : props.entry.name
@@ -92,6 +92,7 @@ const revealInManager = () => ipc.revealInFileManager(props.entry.path)
           isDragOver ? 'ring-2 ring-accent bg-accent/30 text-fg font-semibold rounded-xs' : isSelected ? 'bg-accent/20 text-fg font-medium' : isActive ? 'bg-selected text-fg font-medium' : 'text-fg/100 hover:bg-hover hover:text-fg',
         ]"
         @click="handleClick"
+        @contextmenu.stop="emit('item-mouseleave')"
         @mousedown.stop="!isRenaming && emit('mousedown-item', entry.path, $event)"
         @mouseenter="!isRenaming && emit('item-mouseenter', displayName, $event)"
         @mouseleave="emit('item-mouseleave')"
@@ -125,7 +126,7 @@ const revealInManager = () => ipc.revealInFileManager(props.entry.path)
     </ContextMenuTrigger>
 
     <ContextMenuPortal>
-      <ContextMenuContent class="z-110 min-w-44 rounded-sm border border-line bg-panel-alt p-1 text-xs text-fg shadow-menu">
+      <ContextMenuContent class="z-110 min-w-44 rounded-sm border border-line bg-panel-alt p-1 text-xs text-fg">
         <template v-if="entry.kind === 'file'">
           <ContextMenuItem :class="itemClass" @select="emit('open-new-tab', entry.path)">{{ t.openInNewTab }}</ContextMenuItem>
         </template>

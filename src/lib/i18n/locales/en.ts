@@ -204,6 +204,7 @@ export const enMessages: Messages = {
   gitActiveChanges: 'Active changes',
   gitMissingGitignore: '.gitignore is missing — dependency/venv folders may be tracked by Git.',
   gitUnignoredHeavyDirs: (dirs: string) => `Heavy folders not ignored (.gitignore): ${dirs}`,
+  gitSecretWarning: (items: string) => `Potential secret/API key detected (do not commit/push): ${items}`,
   gitInitBtn: 'Initialize Git',
   gitInitSuccess: 'Git repository initialized',
   gitInitFailed: 'Failed to initialize Git',

@@ -32,13 +32,18 @@ export interface Workspace {
   bookmarks: string[]
 }
 
-export interface VaultInfo { path: string; name: string; isProject?: boolean }
+export interface VaultInfo { path: string; name: string; isProject?: boolean; dataDir?: string }
 
 export interface GitCommitInfo {
   hash: string
   message: string
   author: string
   timestamp: number
+}
+
+export interface GitSecretFinding {
+  path: string
+  kind: string
 }
 
 export interface GitStatus {
@@ -52,6 +57,7 @@ export interface GitStatus {
   remoteUrl?: string | null
   hasGitignore: boolean
   unignoredHeavyDirs: string[]
+  secretFindings?: GitSecretFinding[]
 }
 export interface IdeInfo { id: string; name: string }
 export interface FileEntry { path: string; name: string; kind: 'file' | 'folder'; mtime: number; size: number }

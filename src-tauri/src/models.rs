@@ -7,6 +7,8 @@ pub struct VaultInfo {
     pub name: String,
     #[serde(default)]
     pub is_project: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data_dir: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -16,6 +18,13 @@ pub struct GitCommitInfo {
     pub message: String,
     pub author: String,
     pub timestamp: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GitSecretFinding {
+    pub path: String,
+    pub kind: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -31,6 +40,8 @@ pub struct GitStatus {
     pub remote_url: Option<String>,
     pub has_gitignore: bool,
     pub unignored_heavy_dirs: Vec<String>,
+    #[serde(default)]
+    pub secret_findings: Vec<GitSecretFinding>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

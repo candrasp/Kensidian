@@ -1,21 +1,16 @@
 # Kensidian
 
 <p align="right">
-  <a href="README.md"><strong>🇮🇩 Indonesia</strong></a> &nbsp;|&nbsp;
-  <a href="README.en.md">🇬🇧 English</a>
+  <a href="README.md"><strong>🇬🇧 English</strong></a> &nbsp;|&nbsp;
+  <a href="README.id.md">🇮🇩 Indonesia</a>
 </p>
 
 <p align="center">
-  <img src="logo.png" alt="Kensidian Logo" width="128" height="128" />
+  <img src="logo.png" alt="Kensidian Logo" width="96" height="96" />
 </p>
 
 <p align="center">
-  <strong>Aplikasi Catatan Markdown Desktop Lokal yang Ringan, Cepat, dan Elegan — sekaligus Pendamping Proyek Koding.</strong><br>
-  Dirancang dengan kebebasan penuh ala Obsidian menggunakan <strong>Tauri v2 (Rust)</strong>, <strong>Vue 3</strong>, <strong>TypeScript</strong>, dan <strong>Tailwind CSS v4</strong>.
-</p>
-
-<p align="center">
-  ⚡ <strong>Ringan & Native</strong> • 🔒 <strong>100% File Lokal</strong> • 🎨 <strong>Tema & Ikon Fleksibel</strong> • 🧑‍💻 <strong>Mode Proyek Terintegrasi</strong> • 🖥️ <strong>Windows, macOS & Linux</strong>
+  <strong>A fast, lightweight local Markdown note-taking app — your coding project companion.</strong>
 </p>
 
 <p align="center">
@@ -25,114 +20,148 @@
 </p>
 
 <p align="center">
-  <img src="screenshot/hero.webp" alt="Tampilan Utama Kensidian" />
+  <img src="screenshot/kensidian.gif" alt="Kensidian Demo" />
 </p>
 
 ---
 
-## Mengapa Kensidian?
+## Why Kensidian?
 
-- **100% Milik Anda (File Lokal)**: Seluruh catatan dan devlog disimpan sebagai berkas Markdown standar (`.md`) di komputer Anda dengan mekanisme penulisan aman (*atomic write*).
-- **Performa Native & Hemat RAM**: Dibangun di atas arsitektur **Tauri v2 (Rust)** yang memanfaatkan webview bawaan sistem operasi, jauh lebih ringan dibanding aplikasi berbasis Electron.
-- **Aman & Terkendali**: Hasil render Markdown disanitasi dengan `DOMPurify`, dilengkapi konfirmasi penghapusan, serta proteksi folder kode sumber di Mode Proyek.
-- **Pembaruan Otomatis**: Mendukung *in-app auto-updater* lengkap dengan pratinjau catatan rilis langsung di dalam aplikasi.
+- **100% Offline-First & Zero Lock-In**: No account, no mandatory cloud, no proprietary database. Every note and devlog lives as plain Markdown (`.md`) on your disk with crash-safe atomic writes.
+- **Featherweight Native Speed (Tauri v2 + Rust)**: Powered by a Rust backend and your OS's native webview — instant startup and a fraction of the RAM used by Electron-based note apps.
+- **Built as a Developer's Companion (Project Mode)**: Open any coding repository to get an integrated dashboard with live Git status, roadmap/TODO progress, CLI command quick-copy, tech stack detection, and AI-ready devlogs (*Where I Left Off*).
+- **Zero Repo Clutter**: In Project Mode, Kensidian stores its internal state and assets outside your repository (`app_data_dir`), keeping your `git status` spotless.
+- **Obsidian-Familiar, Zero Bloat**: Rich Markdown editing with smooth Live Preview, WikiLinks, Backlinks, interactive tables, KaTeX math, safe HTML/SVG rendering, and 6 curated color schemes — ready out of the box without plugin overhead.
+- **Security & Peace of Mind**: Built-in `DOMPurify` XSS sanitization, automatic sensitive-file & API key leak warnings in Git Status, source-folder deletion guards, and an in-app auto-updater with release notes preview.
 
 ---
 
-## ✨ Fitur Catatan & Editor Markdown
+## 📦 Installation
 
-### 1. Dual-Mode & Live Preview Halus
-- **Mode Baca (View) & Mode Tulis (Edit)**: Beralih seketika dengan pintasan `Ctrl+E` (`Cmd+E` di macOS) atau tombol di bilah tab.
-- **Sinkronisasi Scroll Akurat**: Posisi scroll disinkronkan berbasis nomor baris sumber sehingga tidak bergeser saat berpindah mode.
-- **Autosave Otomatis**: Perubahan disimpan otomatis secara aman setelah Anda berhenti mengetik, tanpa perlu menekan `Ctrl+S`.
-- **Navigasi Cerdas**: Membuka catatan lama otomatis masuk ke Mode View agar siap dibaca; membuat catatan baru langsung masuk ke Mode Edit.
+Download the latest installer for your operating system from **[GitHub Releases](https://github.com/candrasp/Kensidian/releases/latest)**:
 
-### 2. Tabel Interaktif, Blok Kode SVG & Matematika
-- **Tabel In-Place**: Edit sel tabel langsung di editor tanpa terbongkar menjadi teks mentah, lengkap dengan navigasi `Tab`/`Enter`, tambah/hapus baris dan kolom, tombol **Show Markdown**, serta hapus tabel satu klik.
-- **Blok Kode & Pratinjau SVG**: Dilengkapi *syntax highlighting*, tombol salin kode, serta pratinjau visual langsung untuk blok kode **SVG**.
-- **Rumus Matematika**: Mendukung penulisan notasi matematika dengan **KaTeX**.
+### Windows
+- Download the `.exe` (NSIS) or `.msi` installer and run it to install.
 
-### 3. Sistem Checkbox & Task List Multi-Kategori
-Checkbox dapat diklik langsung di **Mode View** maupun **Mode Edit**, dengan dukungan status tugas ekspresif dan *Dropdown Task Picker* di Format Toolbar:
+### macOS (Apple Silicon & Intel)
+1. Download the `.dmg` file, open it, and drag **Kensidian.app** into your **Applications** folder.
+2. Since the app is not yet signed/notarized with an Apple Developer ID, macOS Gatekeeper may show a warning on first launch. To open it:
+   - Go to **System Settings → Privacy & Security → Open Anyway**, **or**
+   - Run in Terminal:
+     ```bash
+     xattr -cr /Applications/Kensidian.app
+     ```
+
+### Linux
+- **AppImage *(recommended for in-app auto-updates)*:**
+  ```bash
+  chmod +x Kensidian_*.AppImage
+  ./Kensidian_*.AppImage
+  ```
+- **Debian / Ubuntu (`.deb`):**
+  ```bash
+  sudo apt install ./Kensidian_*.deb
+  ```
+  *(Note: `.deb` installations do not support in-app auto-update and must be updated manually via new release packages.)*
+
+---
+
+## ✨ Note-Taking & Markdown Editor Features
+
+### 1. Dual-Mode & Smooth Live Preview
+- **Read (View) & Write (Edit) Mode**: Switch instantly with `Ctrl+E` (`Cmd+E` on macOS) or the tab bar button.
+- **Accurate Scroll Sync**: Scroll position is synced by source line number — no drift when switching modes.
+- **Auto-Save**: Changes are saved automatically after you stop typing. No need to press `Ctrl+S`.
+- **Smart Navigation**: Opening existing notes goes straight to View Mode; creating new notes opens Edit Mode.
+
+### 2. Interactive Tables, SVG Code Blocks & Math
+- **In-Place Tables**: Edit table cells directly in the editor without reverting to raw Markdown, with `Tab`/`Enter` navigation, add/remove rows and columns, **Show Markdown** button, and one-click delete.
+- **Code Blocks & SVG Preview**: Syntax highlighting, copy button, and live visual preview for **SVG** code blocks.
+- **Math Notation**: Supports mathematical notation rendering with **KaTeX**.
+
+### 3. Multi-Category Checkbox & Task List
+Checkboxes are clickable directly in **View** and **Edit** Mode, with expressive task statuses and a *Dropdown Task Picker* in the Format Toolbar:
 - `[ ]` **Todo** • `[x]` **Done** • `[/]` **In Progress** • `[-]` **Cancelled**
 - `[>]` **Forwarded** • `[i]` **Info** • `[?]` **Question** • `[!]` **Warning**
 
-### 4. Deteksi Kode Warna Otomatis & Salin Sekali Klik
-- Mengenali format kode warna **HEX**, **RGB/RGBA**, dan **HSL/HSLA** secara otomatis di dalam catatan.
-- Menampilkan kotak pratinjau warna (*color swatch*) interaktif di sebelah kode warna — klik untuk langsung menyalin kode warna ke clipboard.
+### 4. Auto Color Code Detection & One-Click Copy
+- Automatically detects **HEX**, **RGB/RGBA**, and **HSL/HSLA** color codes inside your notes.
+- Displays an interactive *color swatch* next to the code — click to copy the color code to clipboard instantly.
 
-### 5. Salin Instan Seluruh Halaman (AI Agent-Ready)
-- Tombol **Salin** di bilah atas (`Ctrl+Shift+C`) menyalin seluruh isi dokumen Markdown mentah ke clipboard dalam satu klik.
-- Praktis untuk alur kerja bersama AI Agent tanpa perlu menyeleksi teks secara manual (`Ctrl+A` lalu `Ctrl+C`).
+### 5. One-Click Page Copy (AI Agent-Ready)
+- The **Copy** button in the top bar (`Ctrl+Shift+C`) copies the entire raw Markdown document to clipboard in one click.
+- Perfect for AI Agent workflows — no need to manually select all text (`Ctrl+A` then `Ctrl+C`).
 
-### 6. Daftar Isi Otomatis (Outline), Media & Alat Tulis Cepat
-- **Outline Sidebar Kanan (`Ctrl+Alt+\`)**: Ekstraksi heading `H1`–`H6` secara real-time dengan highlight heading aktif dan *smooth scroll*.
-- **Manajemen Gambar Terintegrasi**: Tempel screenshot langsung dari clipboard (`Ctrl+V`) atau seret gambar ke editor (tersimpan rapi di `.kensidian/assets/`), lengkap dengan kontrol ukuran visual (preset 25%, 50%, 100%, ±50px, atau drag *grip handle*).
-- **Toolbar Format & Pencarian Cepat**: Format toolbar lengkap, context menu bergaya Obsidian, panel pencarian editor (`Ctrl+F`) minimalis, serta **Quick Switcher** (`Ctrl+O`) berbasis pencarian fuzzy.
-
----
-
-## 📂 Organisasi Vault & Personalisasi
-
-### 7. Pohon Berkas Drag & Drop & Manajemen Vault
-- **Drag & Drop Bebas**: Pindahkan berkas/folder masuk ke folder lain atau langsung ke **Root** dengan *floating ghost preview*, visual highlight folder target, dan impor berkas eksternal dari File Explorer.
-- **Multi-Seleksi & Tab Bar Fleksibel**: Mendukung seleksi banyak berkas (`Ctrl`, `Shift`, *marquee selection*), penataan ulang tab, *overflow menu*, serta hapus riwayat vault dari daftar sesi tanpa menghapus berkas fisik di disk.
-
-### 8. Kustomisasi Ikon & Warna Berkas
-- Personalisasi setiap berkas dan folder melalui menu klik kanan → *Ubah ikon & warna*.
-- Tersedia ratusan pilihan ikon **Lucide** dan **FontAwesome Brands** (GitHub, Figma, Discord, dll.), palet warna aksen, serta pencarian ikon real-time.
-
-<p align="center">
-  <img src="screenshot/icon-color.webp" alt="Kustomisasi Ikon dan Warna Berkas di Kensidian" />
-</p>
-
-### 9. Tema, Skema Warna, Tipografi & Bahasa
-- **Mode Tampilan**: Gelap (*Dark*), Terang (*Light*), dan Mengikuti Sistem.
-- **6 Skema Warna**: *Nord*, *One Dark*, *Tokyo Night*, *Minimal*, *Catppuccin*, dan *Sepia*.
-- **Tipografi & Bahasa**: Pengaturan font teks, font kode, ukuran huruf, lebar baris baca, serta antarmuka multi-bahasa (**Indonesia** & **Inggris**).
+### 6. Auto Outline, Media & Writing Tools
+- **Right Sidebar Outline (`Ctrl+Alt+\`)**: Real-time `H1`–`H6` heading extraction with active heading highlight and smooth scroll.
+- **Integrated Image Management**: Paste screenshots from clipboard (`Ctrl+V`) or drag images into the editor (saved to `.kensidian/assets/`), with size controls (25%, 50%, 100% presets, ±50px, or drag *grip handle*).
+- **Format Toolbar & Quick Search**: Full format toolbar, Obsidian-style context menu, minimal editor search panel (`Ctrl+F`), and fuzzy **Quick Switcher** (`Ctrl+O`).
 
 ---
 
-## 🧑‍💻 Mode Proyek (Project Tracker untuk Solo Developer)
+## 📂 Vault Organization & Personalization
 
-Kensidian dapat membuka **Folder Proyek Koding** secara langsung melalui layar awal atau pemilih vault dengan deteksi otomatis lintas ekosistem.
+### 7. Drag & Drop File Tree & Vault Management
+- **Free Drag & Drop**: Move files/folders into other folders or directly to **Root** with *floating ghost preview*, visual folder highlight, and import from File Explorer.
+- **Multi-Select & Flexible Tab Bar**: Supports multi-file selection (`Ctrl`, `Shift`, *marquee selection*), tab reordering, *overflow menu*, and removing vault history without deleting files on disk.
 
-### 10. Dashboard Proyek Terintegrasi
-- **Status Git & Tautan Remote**: Memantau branch aktif, commit terakhir, jumlah dan daftar perubahan yang belum dicommit (bisa langsung diklik untuk dibuka), serta tombol tautan langsung ke repositori remote (GitHub/GitLab).
-- **Progres Target & Checklist**: Membaca checklist dari `ROADMAP.md`, `ROADMAP-BARU.md`, `TODO-PROJEK.md`, `TODO.md`, dan `BUG.md` lengkap dengan progress bar dan filter tugas selesai.
-- **Versi & Rilis Terakhir**: Menampilkan ringkasan rilis terbaru langsung dari `CHANGELOG.md`.
-- **Akses Cepat Terminal & IDE**: Buka terminal atau IDE yang terdeteksi langsung di direktori proyek.
-- **Smart Ignore & Safety Guard**: Otomatis menyembunyikan direktori berat (`node_modules`, `target`, `dist`, `.git`, `.vscode`) serta folder kode non-Markdown dari pohon berkas, dan melindungi folder sumber dari penghapusan tidak sengaja.
+### 8. File Icon & Color Customization
+- Personalize every file and folder via right-click → *Change icon & color*.
+- Hundreds of **Lucide** and **FontAwesome Brands** icons (GitHub, Figma, Discord, etc.), accent color palette, and real-time icon search.
 
-<p align="center">
-  <img src="screenshot/project-mode.webp" alt="Dashboard Mode Proyek Kensidian" />
-</p>
-
-### 11. Catatan Sesi Koding (*Devlog*) & Prompt AI Agent
-- Catat progres sesi koding (*Where I Left Off*) ke berkas Markdown di folder `devlog/` dengan pemilih tanggal riwayat sesi.
-- Dilengkapi tombol salin prompt AI Agent siap pakai agar asisten AI dapat menuliskan ringkasan sesi koding secara otomatis sesuai format dashboard.
-
-<p align="center">
-  <img src="screenshot/catat-sesi-coding.webp" alt="Modal Catat Sesi Koding dan Prompt AI Agent" />
-</p>
-
-### 12. Panduan Dokumen, Perintah CLI & Deteksi Tech Stack
-- **Panduan & Template Dokumen Proyek**: Lihat fungsi dokumen standar proyek (`DESIGN.md`, `CONTRACT.md`, `FRONTEND.md`, `BACKEND.md`, `ROADMAP.md`, `CHANGELOG.md`, dll.), buat file template 1-klik, atau salin prompt AI Agent.
-- **Popover Perintah CLI**: Lihat dan salin perintah `dev`, `build`, `test`, dan lainnya lintas ekosistem (JS/TS, Tauri, Rust, Laravel, Go, Python, Flutter, Makefile) dalam satu klik.
-- **Deteksi Tech Stack & Dependensi**: Mengenali stack teknologi, package manager (`Bun`, `pnpm`, `Yarn`, `npm`), status `Monorepo`, serta daftar dependensi proyek secara otomatis.
+### 9. Themes, Color Schemes, Typography & Language
+- **Display Mode**: Dark, Light, and Follow System.
+- **6 Color Schemes**: *Nord*, *One Dark*, *Tokyo Night*, *Minimal*, *Catppuccin*, and *Sepia*.
+- **Typography & Language**: Font settings for text, code, font size, readable line width, and multi-language UI (**Indonesian** & **English**).
 
 ---
 
-## 💻 Pengembangan (For Developers)
+## 🧑‍💻 Project Mode (Project Tracker for Solo Developers)
 
-Seluruh panduan teknis untuk pengembang — termasuk prasyarat lingkungan, perintah CLI (`bun tauri dev`, `bun x tsc --noEmit`, `cargo check`, `bun tauri build`), struktur arsitektur proyek, dan konvensi koding — tersedia lengkap di:
+Kensidian can open a **Coding Project Folder** directly from the welcome screen or vault picker with automatic cross-ecosystem detection.
+
+### 10. Integrated Project Dashboard
+- **Git Status & Remote Link**: Monitors active branch, last commit, number and list of uncommitted changes (clickable to open), plus a direct link button to the remote repository (GitHub/GitLab).
+- **Target Progress & Checklist**: Reads checklists from `ROADMAP.md`, `TODO.md`, `BUG.md`, etc. with progress bar and completed task filter.
+- **Latest Version & Release**: Shows the latest release summary directly from `CHANGELOG.md`.
+- **Quick Terminal & IDE Access**: Open terminal or detected IDE directly in the project directory.
+- **Smart Ignore & Safety Guard**: Automatically hides heavy directories (`node_modules`, `target`, `dist`, `.git`, `.vscode`) and non-Markdown code folders from the file tree, while protecting source folders from accidental deletion.
+
+<p align="center">
+  <img src="screenshot/project-mode.webp" alt="Kensidian Project Mode Dashboard" />
+</p>
+
+### 11. Coding Session Log (*Devlog*) & AI Agent Prompt
+- Log coding progress (*Where I Left Off*) to Markdown files in a `devlog/` folder with a date history picker.
+- Includes a one-click copy button for a ready-made AI Agent prompt so your AI assistant can automatically write the session log in the correct dashboard format.
+
+<p align="center">
+  <img src="screenshot/catat-sesi-coding.webp" alt="Coding Session Log Modal and AI Agent Prompt" />
+</p>
+
+### 12. Document Guide, CLI Commands & Tech Stack Detection
+- **Project Document Guide & Templates**: View the purpose of standard project documents (`DESIGN.md`, `CONTRACT.md`, `FRONTEND.md`, `BACKEND.md`, `ROADMAP.md`, `CHANGELOG.md`, etc.), generate file templates in one click, or copy an AI Agent prompt.
+- **CLI Command Popover**: View and copy `dev`, `build`, `test`, and other commands across ecosystems (JS/TS, Tauri, Rust, Laravel, Go, Python, Flutter, Makefile) in one click.
+- **Tech Stack & Dependency Detection**: Automatically detects stack, package manager (`Bun`, `pnpm`, `Yarn`, `npm`), `Monorepo` status, and project dependencies.
+
+---
+
+## 💻 Development (For Developers)
+
+All technical guides for developers — including environment prerequisites, CLI commands (`bun tauri dev`, `bun x tsc --noEmit`, `cargo check`, `bun tauri build`), project architecture, and coding conventions — are available in:
 
 👉 **[DEVELOPMENT.md](DEVELOPMENT.md)**
 
-Untuk daftar pembaruan per versi, silakan lihat **[CHANGELOG.md](CHANGELOG.md)**.
+For the per-version changelog, see **[CHANGELOG.md](CHANGELOG.md)**.
 
 ---
 
-## 📄 Lisensi
+## 📄 License
 
-Didistribusikan di bawah lisensi **[GNU General Public License v3.0 (GPL-3.0)](https://github.com/candrasp/Kensidian/blob/main/LICENSE)**.
+Distributed under the **[GNU General Public License v3.0 (GPL-3.0)](https://github.com/candrasp/Kensidian/blob/main/LICENSE)**.
+
+---
+
+## 🌐 Connect
+
+- **Threads:** [@kenvanoprabowo](https://www.threads.com/@kenvanoprabowo)

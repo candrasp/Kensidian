@@ -9,7 +9,7 @@ const locales: Record<Locale, Messages> = {
   en: enMessages,
 }
 
-export const currentLocale = ref<Locale>('id')
+export const currentLocale = ref<Locale>('en')
 
 export function setLocale(locale: Locale) {
   currentLocale.value = locale

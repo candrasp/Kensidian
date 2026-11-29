@@ -5,7 +5,7 @@ import { ContextMenuRoot, ContextMenuTrigger, ContextMenuPortal, ContextMenuCont
 import { useVaultStore } from '@/stores/vault'
 import { useTabsStore } from '@/stores/tabs'
 import { useToastStore } from '@/stores/toast'
-import { t } from '@/lib/i18n/id'
+import { t } from '@/lib/i18n'
 import { isMac } from '@/lib/platform'
 import type { FileEntry } from '@/lib/ipc/types'
 import FileTreeItem from './FileTreeItem.vue'
@@ -25,7 +25,7 @@ const iconModalKind = ref<'file' | 'folder'>('file')
 const treeContainerRef = ref<HTMLElement | null>(null)
 const deleteModalOpen = ref(false)
 const pathsToDelete = ref<string[]>([])
-const itemClass = 'rounded-sm px-2 py-1.5 hover:bg-hover cursor-pointer outline-none select-none flex items-center'
+const itemClass = 'rounded-sm px-2 py-1.5 data-[highlighted]:bg-hover cursor-pointer outline-none select-none flex items-center'
 
 const hoverTooltip = ref<{ visible: boolean; text: string; x: number; y: number }>({
   visible: false,
@@ -186,6 +186,7 @@ function handleKeydown(e: KeyboardEvent) {
         tabindex="0"
         :class="['flex-1 flex flex-col overflow-y-auto select-none py-1 outline-none relative', isOverRoot ? 'bg-accent/10 ring-2 ring-inset ring-accent/40' : '', isDraggingItem ? 'cursor-grabbing' : '']"
         @keydown="handleKeydown"
+        @contextmenu="hideTooltip"
         @mousedown="treeContainerRef && startDrag($event, treeContainerRef)"
         @dragover.prevent="onRootDragOver"
         @dragleave.prevent="onRootDragLeave"
@@ -247,7 +248,7 @@ function handleKeydown(e: KeyboardEvent) {
     </Teleport>
 
     <ContextMenuPortal>
-      <ContextMenuContent class="z-110 min-w-44 rounded-sm border border-line bg-panel-alt p-1 text-xs text-fg shadow-menu">
+      <ContextMenuContent class="z-110 min-w-44 rounded-sm border border-line bg-panel-alt p-1 text-xs text-fg">
         <ContextMenuItem :class="itemClass" @select="handleNewNote('')">{{ t.newNote }}</ContextMenuItem>
         <ContextMenuItem :class="itemClass" @select="handleNewFolder('')">{{ t.newFolder }}</ContextMenuItem>
       </ContextMenuContent>

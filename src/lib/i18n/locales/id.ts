@@ -202,6 +202,7 @@ export const idMessages = {
   gitActiveChanges: 'Perubahan aktif',
   gitMissingGitignore: '.gitignore belum ada — folder dependensi/venv berisiko ikut terlacak Git.',
   gitUnignoredHeavyDirs: (dirs: string) => `Folder berat belum di-ignore (.gitignore): ${dirs}`,
+  gitSecretWarning: (items: string) => `Potensi secret/API key terdeteksi (jangan ikut commit/push): ${items}`,
   gitInitBtn: 'Inisialisasi Git',
   gitInitSuccess: 'Repositori Git berhasil diinisialisasi',
   gitInitFailed: 'Gagal menginisialisasi Git',

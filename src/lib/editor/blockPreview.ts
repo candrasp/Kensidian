@@ -255,7 +255,8 @@ class TableWidget extends WidgetType {
   toDOM(view: EditorView) {
     const cls = this.depth > 0 ? `cm-lp-table view-content cm-lp-indent-${this.depth}` : 'cm-lp-table view-content'
     const wrap = el('div', cls)
-    wrap.innerHTML = renderMarkdown(this.source, useVaultStore().current?.path).html
+    const vault = useVaultStore().current
+    wrap.innerHTML = renderMarkdown(this.source, vault?.path, vault?.dataDir).html
 
     const tableEl = wrap.querySelector('table')
     if (tableEl && this.clickable) {

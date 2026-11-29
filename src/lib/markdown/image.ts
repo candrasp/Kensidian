@@ -34,7 +34,7 @@ export function parseImageAttributes(raw: string): {
   return { fileName, alt, width, height }
 }
 
-export function resolveImageUrl(fileName: string, vaultPath?: string): string {
+export function resolveImageUrl(fileName: string, vaultPath?: string, dataDir?: string): string {
   if (/^(https?:|data:|blob:)/i.test(fileName)) {
     return fileName
   }
@@ -44,12 +44,31 @@ export function resolveImageUrl(fileName: string, vaultPath?: string): string {
   }
 
   const cleanName = fileName.replace(/^\.?\/+/, '').replace(/^assets\/+/, '')
-  const normalizedVault = vaultPath.replace(/\\/g, '/').replace(/\/+$/, '')
-  const fullPath = `${normalizedVault}/.kensidian/assets/${cleanName}`
+  const baseDir = (dataDir || `${vaultPath}/.kensidian`).replace(/\\/g, '/').replace(/\/+$/, '')
+  const fullPath = `${baseDir}/assets/${cleanName}`
 
   try {
     return convertFileSrc(fullPath)
   } catch {
     return fileName
+  }
+}
+
+export function resolveHtmlImageUrl(src: string, vaultPath?: string, dataDir?: string): string {
+  if (/^(https?:|data:|blob:|asset:)/i.test(src)) {
+    return src
+  }
+  if (!vaultPath || !isTauri) {
+    return src
+  }
+  const clean = src.replace(/^\.?\/+/, '')
+  if (clean.startsWith('.kensidian/assets/') || clean.startsWith('assets/')) {
+    return resolveImageUrl(clean.replace(/^\.kensidian\//, ''), vaultPath, dataDir)
+  }
+  const normalizedVault = vaultPath.replace(/\\/g, '/').replace(/\/+$/, '')
+  try {
+    return convertFileSrc(`${normalizedVault}/${clean}`)
+  } catch {
+    return src
   }
 }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { GitBranch, RefreshCw, ExternalLink, AlertTriangle } from 'lucide-vue-next'
+import { GitBranch, RefreshCw, ExternalLink, AlertTriangle, ShieldAlert } from 'lucide-vue-next'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { isTauri } from '@/lib/ipc'
 import type { GitStatus } from '@/lib/ipc/types'
@@ -57,6 +57,17 @@ const gitignoreWarning = computed(() => {
     return t.gitMissingGitignore
   }
   return null
+})
+
+const secretWarning = computed(() => {
+  const list = props.status?.secretFindings
+  if (!list || list.length === 0) return null
+  const summary = list
+    .slice(0, 3)
+    .map((f) => `${f.path} (${f.kind})`)
+    .join(', ')
+  const extra = list.length > 3 ? ` +${list.length - 3}` : ''
+  return t.gitSecretWarning(`${summary}${extra}`)
 })
 
 async function openRemoteRepo() {
@@ -152,6 +163,15 @@ async function openRemoteRepo() {
         </template>
         <span v-else class="text-fg-muted italic">{{ t.gitNoCommitYet }}</span>
       </div>
+    </div>
+
+    <!-- Peringatan secret / API key untracked -->
+    <div
+      v-if="secretWarning"
+      class="flex items-start gap-2 rounded-xs border border-danger/40 bg-danger/10 px-2.5 py-1.5 text-[11px] text-danger shrink-0"
+    >
+      <ShieldAlert class="h-3.5 w-3.5 shrink-0 mt-0.5" :stroke-width="1.75" />
+      <span class="leading-snug font-medium">{{ secretWarning }}</span>
     </div>
 
     <!-- Peringatan .gitignore / folder berat untracked -->

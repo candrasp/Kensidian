@@ -157,6 +157,7 @@ md.renderer.rules.code_inline = (tokens, idx, options, env, self) => {
 }
 
 let activeVaultPath: string | undefined
+let activeDataDir: string | undefined
 
 // Wikilink [[target|alias]] dan Embed ![[image.png|size]]
 md.core.ruler.after('inline', 'wikilinks', (state: StateCore) => {
@@ -176,7 +177,7 @@ md.core.ruler.after('inline', 'wikilinks', (state: StateCore) => {
           const raw = match[2]
           const { fileName, alt, width, height } = parseImageAttributes(raw)
           if (isEmbed && isImageFile(fileName)) {
-            const url = resolveImageUrl(fileName, activeVaultPath)
+            const url = resolveImageUrl(fileName, activeVaultPath, activeDataDir)
             const style = [width ? `width: ${width}` : '', height ? `height: ${height}` : '']
               .filter(Boolean)
               .join('; ')
@@ -211,7 +212,7 @@ md.renderer.rules.image = (tokens, idx, options, env, self) => {
   const token = tokens[idx]
   const srcIdx = token.attrIndex('src')
   if (srcIdx >= 0 && token.attrs) {
-    token.attrs[srcIdx][1] = resolveImageUrl(String(token.attrs[srcIdx][1]), activeVaultPath)
+    token.attrs[srcIdx][1] = resolveImageUrl(String(token.attrs[srcIdx][1]), activeVaultPath, activeDataDir)
   }
   token.attrJoin('class', 'note-image')
   return defaultImageRender(tokens, idx, options, env, self)
@@ -248,8 +249,9 @@ md.core.ruler.after('inline', 'color-swatches', (state: StateCore) => {
   }
 })
 
-export function renderMarkdown(source: string, vaultPath?: string): RenderResult {
+export function renderMarkdown(source: string, vaultPath?: string, dataDir?: string): RenderResult {
   activeVaultPath = vaultPath
+  activeDataDir = dataDir
   let frontmatter: string | null = null
   let content = source
   let frontmatterOffset = 0
