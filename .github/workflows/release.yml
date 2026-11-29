@@ -100,10 +100,10 @@ jobs:
 
   publish-winget:
     needs: publish-release
-    if: ${{ secrets.WINGET_TOKEN != '' }}
     runs-on: windows-latest
     steps:
       - name: Submit WinGet Manifest
+        if: ${{ secrets.WINGET_TOKEN != '' }}
         uses: vedantmgoyal9/winget-releaser@main
         with:
           identifier: CandraSP.Kensidian
