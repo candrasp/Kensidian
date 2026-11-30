@@ -31,6 +31,12 @@ pub fn validate_rel(raw: &str) -> Result<String, AppError> {
     Ok(validated_parts.join("/"))
 }
 
+pub fn strip_unc_prefix(path: &Path) -> String {
+    path.to_string_lossy()
+        .trim_start_matches(r"\\?\")
+        .to_string()
+}
+
 fn path_starts_with(child: &Path, parent: &Path) -> bool {
     #[cfg(windows)]
     {
@@ -75,11 +81,7 @@ pub fn resolve(session: &VaultSession, rel: &str) -> Result<PathBuf, AppError> {
             return Err(AppError::Denied("path escapes vault root".into()));
         }
         // Strip UNC prefix agar path konsisten dengan canonical_root
-        let clean = canonical
-            .to_string_lossy()
-            .trim_start_matches(r"\\?\")
-            .to_string();
-        return Ok(PathBuf::from(clean));
+        return Ok(PathBuf::from(strip_unc_prefix(&canonical)));
     }
 
     let mut ancestor = target.as_path();

@@ -127,17 +127,16 @@ const itemClass = 'rounded-sm px-2 py-1.5 hover:bg-hover cursor-pointer outline-
 
       <!-- Pill +N lainnya -->
       <DropdownMenuRoot v-if="hiddenTabs.length > 0" v-model:open="isOtherTabsOpen">
-        <Tooltip :content="t.otherTabsTooltip(hiddenTabs.length)" side="bottom" :disabled="isOtherTabsOpen">
-          <DropdownMenuTrigger as-child>
-            <button
-              type="button"
-              class="h-7 px-2 mx-1 mb-0.5 rounded-sm flex items-center gap-1 text-xs text-fg-muted hover:bg-hover hover:text-fg transition-colors cursor-pointer outline-none shrink-0"
-            >
-              <span class="font-medium text-accent">{{ t.otherTabsCount(hiddenTabs.length) }}</span>
-              <ChevronDown class="h-3 w-3 opacity-60" />
-            </button>
-          </DropdownMenuTrigger>
-        </Tooltip>
+        <DropdownMenuTrigger as-child>
+          <button
+            type="button"
+            :title="t.otherTabsTooltip(hiddenTabs.length)"
+            class="h-7 px-2 mx-1 mb-0.5 rounded-sm flex items-center gap-1 text-xs text-fg-muted hover:bg-hover hover:text-fg transition-colors cursor-pointer outline-none shrink-0"
+          >
+            <span class="font-medium text-accent">{{ t.otherTabsCount(hiddenTabs.length) }}</span>
+            <ChevronDown class="h-3 w-3 opacity-60" />
+          </button>
+        </DropdownMenuTrigger>
         <DropdownMenuPortal>
           <DropdownMenuContent side="bottom" align="start" :side-offset="4" class="z-110 min-w-48 max-h-64 overflow-y-auto rounded-sm border border-line bg-panel-alt p-1 shadow-menu">
             <DropdownMenuItem

@@ -16,12 +16,8 @@ export function useTreeDrop() {
 
   function getTargetFolderFromPoint(x: number, y: number): string {
     const scale = window.devicePixelRatio || 1
-    let el = document.elementFromPoint(x / scale, y / scale)
-    let itemEl = el?.closest<HTMLElement>('[data-tree-path]')
-    if (!itemEl && scale !== 1) {
-      el = document.elementFromPoint(x, y)
-      itemEl = el?.closest<HTMLElement>('[data-tree-path]')
-    }
+    const el = document.elementFromPoint(x / scale, y / scale)
+    const itemEl = el?.closest<HTMLElement>('[data-tree-path]')
     if (!itemEl) return ''
     const kind = itemEl.dataset.treeKind
     const path = itemEl.dataset.treePath ?? ''

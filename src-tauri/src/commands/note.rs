@@ -4,7 +4,8 @@ use crate::models::{NoteContent, NoteRef};
 use crate::state::AppState;
 use crate::storage::atomic::atomic_write;
 use crate::vault::paths::{resolve, validate_rel};
-use std::fs;
+use std::fs::{self, OpenOptions};
+use std::io::Write;
 use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::State;
 use walkdir::WalkDir;
@@ -59,10 +60,7 @@ pub async fn note_write(
     expected_mtime: i64,
 ) -> Result<serde_json::Value, IpcError> {
     let session = state.get_session()?;
-    let _lock = session
-        .write_lock
-        .lock()
-        .map_err(|_| AppError::Io("failed to acquire write lock".into()))?;
+    let _lock = session.acquire_write_lock()?;
 
     let target = resolve(&session, &path)?;
     if !target.exists() {
@@ -98,10 +96,7 @@ pub async fn note_create(
     content: Option<String>,
 ) -> Result<serde_json::Value, IpcError> {
     let session = state.get_session()?;
-    let _lock = session
-        .write_lock
-        .lock()
-        .map_err(|_| AppError::Io("failed to acquire write lock".into()))?;
+    let _lock = session.acquire_write_lock()?;
 
     let valid_rel = validate_rel(&path)?;
     if !valid_rel.ends_with(".md") {
@@ -111,13 +106,21 @@ pub async fn note_create(
     let target = resolve(&session, &valid_rel)?;
 
     let text = content.unwrap_or_default();
-    // Andalkan error OS daripada pre-check exists() untuk menghindari TOCTOU.
-    // atomic_write membuat file baru; jika sudah ada, fs::rename akan gagal dengan AlreadyExists.
-    // Tangkap error tersebut dan petakan ke Exists.
-    if target.exists() {
-        return Err(AppError::Exists("file already exists".into()).into());
+    if let Some(parent) = target.parent() {
+        if !parent.exists() {
+            fs::create_dir_all(parent).map_err(AppError::from)?;
+        }
     }
-    atomic_write(&target, text.as_bytes())?;
+
+    // Gunakan create_new(true) secara atomik di level OS untuk mencegah TOCTOU
+    // dan memastikan file yang sudah ada mengembalikan AlreadyExists di Windows maupun Unix.
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&target)
+        .map_err(AppError::from)?;
+    file.write_all(text.as_bytes()).map_err(AppError::from)?;
+    file.sync_data().map_err(AppError::from)?;
 
     let meta = fs::metadata(&target).map_err(AppError::from)?;
     let new_mtime = get_file_mtime(&meta);

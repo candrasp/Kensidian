@@ -2,6 +2,7 @@ use crate::constants::IGNORED_DIRS;
 use crate::error::{AppError, IpcError};
 use crate::models::FileEntry;
 use crate::state::AppState;
+use crate::vault::names::validate_component_name;
 use crate::vault::paths::{resolve, validate_rel};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -123,10 +124,7 @@ pub async fn fs_list_dir(
 #[tauri::command]
 pub async fn fs_create_folder(state: State<'_, AppState>, path: String) -> Result<(), IpcError> {
     let session = state.get_session()?;
-    let _lock = session
-        .write_lock
-        .lock()
-        .map_err(|_| AppError::Io("failed to acquire write lock".into()))?;
+    let _lock = session.acquire_write_lock()?;
 
     let valid_rel = validate_rel(&path)?;
     if valid_rel.is_empty() {
@@ -135,21 +133,14 @@ pub async fn fs_create_folder(state: State<'_, AppState>, path: String) -> Resul
 
     let target = resolve(&session, &valid_rel)?;
 
-    // Andalkan error OS daripada pre-check exists() untuk menghindari TOCTOU.
-    // create_dir_all bersifat idempotent — tidak error jika sudah ada.
-    // Jika direktori sudah ada, kembalikan Exists agar konsisten dengan kontrak IPC.
-    match fs::create_dir_all(&target) {
-        Ok(()) => {}
-        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
-            return Err(AppError::Exists("folder already exists".into()).into());
+    if let Some(parent) = target.parent() {
+        if !parent.exists() {
+            fs::create_dir_all(parent).map_err(AppError::from)?;
         }
-        Err(e) => return Err(AppError::from(e).into()),
     }
-    // Jika path yang dibuat ternyata sudah exist sebelumnya (create_dir_all sukses tapi
-    // direktori memang sudah ada), anggap sebagai Exists.
-    if target.metadata().map(|m| !m.is_dir()).unwrap_or(false) {
-        return Err(AppError::Exists("folder already exists".into()).into());
-    }
+
+    // Gunakan create_dir agar mengembalikan AlreadyExists jika folder/file sudah ada
+    fs::create_dir(&target).map_err(AppError::from)?;
     Ok(())
 }
 
@@ -160,10 +151,7 @@ pub async fn fs_rename(
     to: String,
 ) -> Result<(), IpcError> {
     let session = state.get_session()?;
-    let _lock = session
-        .write_lock
-        .lock()
-        .map_err(|_| AppError::Io("failed to acquire write lock".into()))?;
+    let _lock = session.acquire_write_lock()?;
 
     let target_from = resolve(&session, &from)?;
     let target_to = resolve(&session, &to)?;
@@ -198,10 +186,7 @@ pub async fn fs_delete(
     to_trash: Option<bool>,
 ) -> Result<(), IpcError> {
     let session = state.get_session()?;
-    let _lock = session
-        .write_lock
-        .lock()
-        .map_err(|_| AppError::Io("failed to acquire write lock".into()))?;
+    let _lock = session.acquire_write_lock()?;
 
     let target = resolve(&session, &path)?;
     if !target.exists() {
@@ -248,6 +233,43 @@ pub async fn reveal_in_file_manager(
     Ok(())
 }
 
+fn prepare_unique_asset_path(
+    assets_dir: &Path,
+    original_name: &str,
+    default_ext: &str,
+) -> Result<(String, PathBuf), AppError> {
+    if !assets_dir.exists() {
+        fs::create_dir_all(assets_dir).map_err(AppError::from)?;
+    }
+
+    let p = Path::new(original_name);
+    let stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or("file");
+    let ext = p
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or(default_ext);
+
+    let mut dest_name = if ext.is_empty() {
+        stem.to_string()
+    } else {
+        format!("{}.{}", stem, ext)
+    };
+    let mut dest_path = assets_dir.join(&dest_name);
+    let mut counter = 1u32;
+
+    while dest_path.exists() {
+        dest_name = if ext.is_empty() {
+            format!("{}_{}", stem, counter)
+        } else {
+            format!("{}_{}.{}", stem, counter, ext)
+        };
+        dest_path = assets_dir.join(&dest_name);
+        counter += 1;
+    }
+
+    Ok((dest_name, dest_path))
+}
+
 #[tauri::command]
 pub async fn fs_save_asset(
     state: State<'_, AppState>,
@@ -256,44 +278,19 @@ pub async fn fs_save_asset(
     let session = state.get_session()?;
     // Ambil write_lock agar loop pencarian nama unik + copy tidak terjadi
     // secara konkuren (TOCTOU: dua upload bisa memilih nama yang sama tanpa lock).
-    let _lock = session
-        .write_lock
-        .lock()
-        .map_err(|_| AppError::Io("failed to acquire write lock".into()))?;
+    let _lock = session.acquire_write_lock()?;
 
-    let src = std::path::PathBuf::from(&src_path);
+    let src = PathBuf::from(&src_path);
     if !src.exists() || !src.is_file() {
         return Err(AppError::NotFound("source image not found".into()).into());
-    }
-
-    let assets_dir = session.kensidian_dir().join("assets");
-    if !assets_dir.exists() {
-        fs::create_dir_all(&assets_dir).map_err(AppError::from)?;
     }
 
     let original_name = src
         .file_name()
         .and_then(|n| n.to_str())
         .unwrap_or("image.png");
-
-    let stem = std::path::Path::new(original_name)
-        .file_stem()
-        .and_then(|s| s.to_str())
-        .unwrap_or("image");
-    let ext = std::path::Path::new(original_name)
-        .extension()
-        .and_then(|e| e.to_str())
-        .unwrap_or("png");
-
-    let mut dest_name = format!("{}.{}", stem, ext);
-    let mut dest_path = assets_dir.join(&dest_name);
-    let mut counter = 1u32;
-
-    while dest_path.exists() {
-        dest_name = format!("{}_{}.{}", stem, counter, ext);
-        dest_path = assets_dir.join(&dest_name);
-        counter += 1;
-    }
+    let assets_dir = session.kensidian_dir().join("assets");
+    let (dest_name, dest_path) = prepare_unique_asset_path(&assets_dir, original_name, "png")?;
 
     fs::copy(&src, &dest_path).map_err(AppError::from)?;
     Ok(dest_name)
@@ -309,10 +306,7 @@ pub async fn fs_import_external(
     vault_dir: String,
 ) -> Result<String, IpcError> {
     let session = state.get_session()?;
-    let _lock = session
-        .write_lock
-        .lock()
-        .map_err(|_| AppError::Io("failed to acquire write lock".into()))?;
+    let _lock = session.acquire_write_lock()?;
 
     let src = PathBuf::from(&src_path);
     if !src.exists() || !src.is_file() {
@@ -392,61 +386,21 @@ pub async fn fs_import_external(
     Ok(rel_path)
 }
 
-/// Menyalin file biner (gambar, dll.) ke direktori assets vault.
-/// Menerima semua tipe file; nama file dijaga unik dengan counter.
+/// Menulis data biner (mis. gambar dari clipboard/drop) ke direktori assets vault.
+/// Nama file divalidasi dan dijaga unik dengan counter.
 #[tauri::command]
 pub async fn fs_write_asset(
     state: State<'_, AppState>,
-    src_path: String,
+    file_name: String,
+    data: Vec<u8>,
 ) -> Result<String, IpcError> {
     let session = state.get_session()?;
-    let _lock = session
-        .write_lock
-        .lock()
-        .map_err(|_| AppError::Io("failed to acquire write lock".into()))?;
+    let _lock = session.acquire_write_lock()?;
 
-    let src = PathBuf::from(&src_path);
-    if !src.exists() || !src.is_file() {
-        return Err(AppError::NotFound("source file not found".into()).into());
-    }
-
-    let original_name = src
-        .file_name()
-        .and_then(|n| n.to_str())
-        .unwrap_or("file")
-        .to_string();
-
-    let stem = std::path::Path::new(&original_name)
-        .file_stem()
-        .and_then(|s| s.to_str())
-        .unwrap_or("file");
-    let ext = std::path::Path::new(&original_name)
-        .extension()
-        .and_then(|e| e.to_str())
-        .unwrap_or("");
-
+    let valid_name = validate_component_name(&file_name)?;
     let assets_dir = session.kensidian_dir().join("assets");
-    if !assets_dir.exists() {
-        fs::create_dir_all(&assets_dir).map_err(AppError::from)?;
-    }
+    let (dest_name, dest_path) = prepare_unique_asset_path(&assets_dir, &valid_name, "")?;
 
-    let mut dest_name = if ext.is_empty() {
-        stem.to_string()
-    } else {
-        format!("{}.{}", stem, ext)
-    };
-    let mut dest_path = assets_dir.join(&dest_name);
-    let mut counter = 1u32;
-    while dest_path.exists() {
-        dest_name = if ext.is_empty() {
-            format!("{}_{}", stem, counter)
-        } else {
-            format!("{}_{}.{}", stem, counter, ext)
-        };
-        dest_path = assets_dir.join(&dest_name);
-        counter += 1;
-    }
-
-    fs::copy(&src, &dest_path).map_err(AppError::from)?;
+    fs::write(&dest_path, &data).map_err(AppError::from)?;
     Ok(dest_name)
 }

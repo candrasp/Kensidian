@@ -1,19 +1,14 @@
 import { ref, computed } from 'vue'
-import { useVaultStore } from '@/stores/vault'
+import { useVaultStore, getParentDir } from '@/stores/vault'
 import { useTabsStore } from '@/stores/tabs'
 import { t } from '@/lib/i18n/id'
-
-function getParent(path: string): string {
-  const idx = path.lastIndexOf('/')
-  return idx === -1 ? '' : path.slice(0, idx)
-}
 
 function checkValidDrop(sources: string[], target: string | null): boolean {
   if (target === null || sources.length === 0) return false
   for (const s of sources) {
     if (s === target || (target && target.startsWith(`${s}/`))) return false
   }
-  return sources.some((s) => getParent(s) !== target)
+  return sources.some((s) => getParentDir(s) !== target)
 }
 
 function resolveTarget(x: number, y: number): { target: string | null; isTree: boolean } {
@@ -27,7 +22,7 @@ function resolveTarget(x: number, y: number): { target: string | null; isTree: b
   const kind = itemEl.dataset.treeKind
   const path = itemEl.dataset.treePath ?? ''
   if (kind === 'folder') return { target: path, isTree: true }
-  return { target: getParent(path), isTree: true }
+  return { target: getParentDir(path), isTree: true }
 }
 
 export function useItemDrag() {

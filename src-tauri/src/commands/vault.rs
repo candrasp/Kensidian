@@ -3,6 +3,7 @@ use crate::error::{AppError, IpcError};
 use crate::models::VaultInfo;
 use crate::state::{AppState, VaultSession};
 use crate::vault::names::validate_component_name;
+use crate::vault::paths::strip_unc_prefix;
 use notify::{RecursiveMode, Watcher};
 use std::fs;
 use std::path::PathBuf;
@@ -12,20 +13,16 @@ use tauri::{AppHandle, Emitter, Manager, State};
 fn normalize_path_str(raw: &str) -> String {
     let p = PathBuf::from(raw);
     let canonical = p.canonicalize().unwrap_or(p);
-    // Strip UNC verbatim prefix Windows (\\?\) agar path konsisten.
+    let clean = strip_unc_prefix(&canonical);
     // replace '/' → '\' hanya dilakukan di Windows; di platform lain
     // backslash bisa menjadi bagian nama file yang valid.
     #[cfg(windows)]
     {
-        canonical
-            .to_string_lossy()
-            .trim_start_matches(r"\\?\")
-            .replace('/', "\\")
-            .to_string()
+        clean.replace('/', "\\")
     }
     #[cfg(not(windows))]
     {
-        canonical.to_string_lossy().into_owned()
+        clean
     }
 }
 
@@ -174,10 +171,7 @@ pub async fn vault_open(
         .unwrap_or("Vault")
         .to_string();
 
-    let clean_path = canonical
-        .to_string_lossy()
-        .trim_start_matches(r"\\?\")
-        .to_string();
+    let clean_path = strip_unc_prefix(&canonical);
 
     // Gunakan PathBuf dari clean_path (tanpa UNC prefix) sebagai canonical_root
     // agar path_starts_with check di resolve() konsisten.
@@ -200,10 +194,7 @@ pub async fn vault_open(
         legacy_dir
     };
 
-    let data_dir_str = data_dir
-        .to_string_lossy()
-        .trim_start_matches(r"\\?\")
-        .to_string();
+    let data_dir_str = strip_unc_prefix(&data_dir);
 
     let info = VaultInfo {
         path: clean_path,
@@ -254,10 +245,7 @@ pub async fn vault_open(
         notify::recommended_watcher(move |res: Result<notify::Event, notify::Error>| {
             if let Ok(event) = res {
                 let dominated_by_tmp = event.paths.iter().any(|p| {
-                    let clean = p
-                        .to_string_lossy()
-                        .trim_start_matches(r"\\?\")
-                        .to_string();
+                    let clean = strip_unc_prefix(p);
                     clean.contains(".kensidian")
                         || p.file_name()
                             .map(|n| n.to_string_lossy().starts_with('.'))

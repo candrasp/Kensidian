@@ -156,11 +156,16 @@ md.renderer.rules.code_inline = (tokens, idx, options, env, self) => {
   return defaultCodeInline(tokens, idx, options, env, self)
 }
 
-let activeVaultPath: string | undefined
-let activeDataDir: string | undefined
+interface RenderEnv {
+  [key: string]: unknown
+  [key: symbol]: unknown
+  vaultPath?: string
+  dataDir?: string
+}
 
 // Wikilink [[target|alias]] dan Embed ![[image.png|size]]
 md.core.ruler.after('inline', 'wikilinks', (state: StateCore) => {
+  const env = (state.env ?? {}) as RenderEnv
   for (const blockToken of state.tokens) {
     if (blockToken.type !== 'inline' || !blockToken.children) continue
     const newChildren = []
@@ -177,7 +182,7 @@ md.core.ruler.after('inline', 'wikilinks', (state: StateCore) => {
           const raw = match[2]
           const { fileName, alt, width, height } = parseImageAttributes(raw)
           if (isEmbed && isImageFile(fileName)) {
-            const url = resolveImageUrl(fileName, activeVaultPath, activeDataDir)
+            const url = resolveImageUrl(fileName, env.vaultPath, env.dataDir)
             const style = [width ? `width: ${width}` : '', height ? `height: ${height}` : '']
               .filter(Boolean)
               .join('; ')
@@ -209,10 +214,11 @@ const defaultImageRender =
   }
 
 md.renderer.rules.image = (tokens, idx, options, env, self) => {
+  const renderEnv = (env ?? {}) as RenderEnv
   const token = tokens[idx]
   const srcIdx = token.attrIndex('src')
   if (srcIdx >= 0 && token.attrs) {
-    token.attrs[srcIdx][1] = resolveImageUrl(String(token.attrs[srcIdx][1]), activeVaultPath, activeDataDir)
+    token.attrs[srcIdx][1] = resolveImageUrl(String(token.attrs[srcIdx][1]), renderEnv.vaultPath, renderEnv.dataDir)
   }
   token.attrJoin('class', 'note-image')
   return defaultImageRender(tokens, idx, options, env, self)
@@ -250,8 +256,7 @@ md.core.ruler.after('inline', 'color-swatches', (state: StateCore) => {
 })
 
 export function renderMarkdown(source: string, vaultPath?: string, dataDir?: string): RenderResult {
-  activeVaultPath = vaultPath
-  activeDataDir = dataDir
+  const env: RenderEnv = { vaultPath, dataDir }
   let frontmatter: string | null = null
   let content = source
   let frontmatterOffset = 0
@@ -279,7 +284,7 @@ export function renderMarkdown(source: string, vaultPath?: string, dataDir?: str
   }
 
   // Inject data-source-line ke semua block token
-  const tokens = md.parse(content, {})
+  const tokens = md.parse(content, env)
   for (const token of tokens) {
     if (token.map && token.nesting !== -1) {
       const sourceLine = token.map[0] + 1 + frontmatterOffset
@@ -287,7 +292,7 @@ export function renderMarkdown(source: string, vaultPath?: string, dataDir?: str
     }
   }
 
-  const rawHtml = md.renderer.render(tokens, md.options, {})
+  const rawHtml = md.renderer.render(tokens, md.options, env)
   const html = DOMPurify.sanitize(rawHtml, {
     USE_PROFILES: { html: true, svg: true, svgFilters: true, mathMl: true },
     ADD_TAGS: ['svg', 'path', 'rect', 'button'],

@@ -99,6 +99,7 @@ jobs:
         run: gh release edit "${{ github.ref_name }}" --repo "${{ github.repository }}" --draft=false
 
   publish-winget:
+    if: false # Aktifkan kembali setelah PR awal di winget-pkgs di-merge
     needs: publish-release
     runs-on: windows-latest
     env:

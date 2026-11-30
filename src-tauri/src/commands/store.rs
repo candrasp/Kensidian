@@ -87,10 +87,7 @@ pub async fn item_style_set(
     style: Option<ItemStyle>,
 ) -> Result<(), IpcError> {
     let session = state.get_session()?;
-    let _lock = session
-        .write_lock
-        .lock()
-        .map_err(|_| AppError::Io("failed to acquire write lock".into()))?;
+    let _lock = session.acquire_write_lock()?;
 
     let cfg_path = session.config_file();
     let mut config: VaultConfig = if cfg_path.exists() {

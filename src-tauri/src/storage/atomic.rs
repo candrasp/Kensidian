@@ -31,15 +31,17 @@ pub fn atomic_write(target_path: &Path, content: &[u8]) -> Result<(), AppError> 
         file.sync_data()?;
     }
 
-    // Coba rename hingga 3x tanpa blocking sleep agar tidak memblok
-    // async runtime Tokio. Semua caller sudah memegang write_lock,
-    // sehingga serialisasi write sudah terjamin di level aplikasi.
+    // Coba rename hingga 3x dengan yield_now() tanpa blocking sleep agar tidak memblok
+    // async runtime Tokio sambil tetap memberi celah jika file sedang diakses AV/indexer.
     let mut last_err = None;
-    for _ in 0..3 {
+    for attempt in 0..3 {
         match fs::rename(&tmp_path, target_path) {
             Ok(()) => return Ok(()),
             Err(e) => {
                 last_err = Some(e);
+                if attempt < 2 {
+                    std::thread::yield_now();
+                }
             }
         }
     }

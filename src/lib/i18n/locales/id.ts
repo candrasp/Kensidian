@@ -286,6 +286,8 @@ export const idMessages = {
   mdTipWikilink: 'Tautan internal (WikiLinks) ke catatan lain',
   mdTipColor: 'Auto-deteksi swatch warna (hover pratinjau, klik salin)',
   mdTipCode: 'Blok kode dengan tombol salin instan',
+  noteConflictError: 'File diubah di luar aplikasi. Simpan dibatalkan agar tidak menimpa perubahan eksternal.',
+  saveFailedError: 'Gagal menyimpan catatan.',
 } as const
 
 type WidenMessages<T> = {

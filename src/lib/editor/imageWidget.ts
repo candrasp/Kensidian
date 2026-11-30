@@ -152,7 +152,10 @@ class ImageWidget extends WidgetType {
   }
 }
 
-export function imagePreviewExtension(getVaultPath: () => string | undefined) {
+export function imagePreviewExtension(
+  getVaultPath: () => string | undefined,
+  getDataDir?: () => string | undefined
+) {
   return ViewPlugin.fromClass(
     class {
       decorations: DecorationSet
@@ -190,7 +193,7 @@ export function imagePreviewExtension(getVaultPath: () => string | undefined) {
             const { fileName, alt, width, height } = parseImageAttributes(match[1])
             if (!isImageFile(fileName)) continue
 
-            const url = resolveImageUrl(fileName, vaultPath)
+            const url = resolveImageUrl(fileName, vaultPath, getDataDir?.())
             const deco = Decoration.replace({
               widget: new ImageWidget(matchFrom, matchTo, fileName, url, alt, width, height),
               inclusive: false,

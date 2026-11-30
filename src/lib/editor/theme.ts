@@ -228,6 +228,9 @@ export const baseTheme = EditorView.theme({
     paddingTop: '6px',
     paddingBottom: '3px',
   },
+  '.cm-line .cm-lp-heading-mark, .cm-line .cm-lp-heading-mark *': {
+    color: 'inherit !important',
+  },
   '.cm-lp-strong': {
     fontWeight: '600',
     color: 'var(--strong)',

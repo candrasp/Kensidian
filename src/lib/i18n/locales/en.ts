@@ -288,4 +288,6 @@ export const enMessages: Messages = {
   mdTipWikilink: 'Internal links (WikiLinks) to other notes',
   mdTipColor: 'Auto-detected color swatch (hover preview, click to copy)',
   mdTipCode: 'Code block with instant copy button',
+  noteConflictError: 'File was modified externally. Save paused to avoid overwriting changes.',
+  saveFailedError: 'Failed to save note.',
 }

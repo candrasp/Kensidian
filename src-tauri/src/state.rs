@@ -70,6 +70,12 @@ impl VaultSession {
     pub fn config_file(&self) -> PathBuf {
         self.kensidian_dir().join("config.json")
     }
+
+    pub fn acquire_write_lock(&self) -> Result<std::sync::MutexGuard<'_, ()>, AppError> {
+        self.write_lock
+            .lock()
+            .map_err(|_| AppError::Io("failed to acquire write lock".into()))
+    }
 }
 
 pub struct AppState {

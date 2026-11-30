@@ -35,6 +35,13 @@ pub async fn search_in_vault(
             Ok(re) => Some(re),
             Err(_) => return Err(AppError::InvalidInput("invalid regex pattern".into()).into()),
         }
+    } else if !case_sensitive {
+        // Gunakan regex::escape dengan (?i) agar offset byte selalu akurat terhadap string asli
+        // termasuk karakter non-ASCII yang berubah panjang byte saat di-lowercase.
+        Some(
+            Regex::new(&format!("(?i){}", regex::escape(&query)))
+                .map_err(|_| AppError::InvalidInput("invalid search pattern".into()))?,
+        )
     } else {
         None
     };
@@ -82,7 +89,7 @@ pub async fn search_in_vault(
                     break;
                 }
 
-                let matches = find_matches(line_content, &query, regex_pattern.as_ref(), case_sensitive);
+                let matches = find_matches(line_content, &query, regex_pattern.as_ref());
 
                 if !matches.is_empty() {
                     let snippet = create_snippet(line_content, &matches);
@@ -105,7 +112,6 @@ fn find_matches(
     line: &str,
     query: &str,
     regex: Option<&Regex>,
-    case_sensitive: bool,
 ) -> Vec<[usize; 2]> {
     let mut matches = Vec::new();
 
@@ -114,22 +120,9 @@ fn find_matches(
             matches.push([mat.start(), mat.end()]);
         }
     } else {
-        let search_in = if case_sensitive {
-            line.to_string()
-        } else {
-            line.to_lowercase()
-        };
-        let search_for = if case_sensitive {
-            query.to_string()
-        } else {
-            query.to_lowercase()
-        };
-
-        // Gunakan search_for.len() bukan query.len() agar tetap benar
-        // saat lowercase mengubah panjang byte (mis. karakter non-ASCII tertentu).
-        let match_len = search_for.len();
+        let match_len = query.len();
         let mut start = 0;
-        while let Some(pos) = search_in[start..].find(&search_for) {
+        while let Some(pos) = line[start..].find(query) {
             let abs_pos = start + pos;
             matches.push([abs_pos, abs_pos + match_len]);
             start = abs_pos + match_len;

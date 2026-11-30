@@ -2,6 +2,16 @@
 
 All notable changes to the Kensidian application will be documented in this file.
 
+## [1.3.3] - 2026-11-29
+### Fixed
+- **Binary Asset Write IPC Mismatch (`fs.rs`, `tauri.ts`):** Updated `fs_write_asset` to accept `file_name` and `data: Vec<u8>` matching the frontend `writeAsset` signature, added component name validation, and extracted `prepare_unique_asset_path` shared with `fs_save_asset`.
+- **Atomic Note Creation (`note.rs`):** Replaced `exists()` pre-check + `atomic_write` in `note_create` with OS-level `OpenOptions::create_new(true)` to eliminate TOCTOU race conditions on Windows and Unix.
+- **Case-Insensitive Non-ASCII Search Offsets (`search.rs`):** Replaced `to_lowercase()` offset calculation with `regex::escape` + `(?i)` so returned byte ranges always align with the original line string.
+- **External Modification Conflict Handling (`EditorPane.vue`, `id.ts`, `en.ts`):** Stopped silent disk overwrites on `CONFLICT` errors during note saving and instead notify the user via a warning toast while preserving unsaved editor state.
+- **Folder Creation Conflict Detection (`fs.rs`):** Replaced `create_dir_all` with `create_dir` for the target folder in `fs_create_folder` so existing folders properly return `AlreadyExists`.
+- **Stateless Markdown Rendering (`render.ts`):** Replaced module-level mutable `activeVaultPath` / `activeDataDir` globals with per-render `RenderEnv` passed through `markdown-it` `env`.
+- **Project Mode Image Preview in Editor (`imageWidget.ts`, `EditorPane.vue`):** Passed `dataDir` alongside `vaultPath` into `imagePreviewExtension` so embedded images stored in `app_data_dir` resolve correctly in Edit/Live Preview modes.
+
 ## [1.3.2] - 2026-11-29
 ### Added
 - **Safe HTML Block Rendering in Live Preview (`htmlBlockPreview.ts`, `livePreview.ts`, `image.ts`):** Added a `StateField`-based `htmlBlockPreview` CodeMirror extension to render `HTMLBlock` elements (such as `<p align="center">`, `<p align="right">`, `<img>`, `<a>`, `<strong>`) with `DOMPurify` sanitization, local relative image path resolution via `resolveHtmlImageUrl()`, `alt` pill fallback for external images blocked by CSP, internal/external link click handling via `openTarget()`, and `white-space: normal` styling so elements align horizontally in View Mode without interfering with editing in Edit Mode.

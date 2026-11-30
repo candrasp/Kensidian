@@ -3,7 +3,7 @@ import { ref, shallowRef } from 'vue'
 import type { VaultInfo, FileEntry, ItemStyle, SortOrder } from '@/lib/ipc/types'
 import { ipc, isTauri } from '@/lib/ipc'
 
-function getParentDir(path: string | null): string {
+export function getParentDir(path: string | null): string {
   if (!path) return ''
   const i = path.lastIndexOf('/')
   return i === -1 ? '' : path.slice(0, i)
@@ -44,13 +44,13 @@ export const useVaultStore = defineStore('vault', () => {
       totalNotes.value = notes.length
       const folders = new Set<string>()
       for (const n of notes) {
-        const parts = n.path.split('/')
-        for (let i = 1; i < parts.length; i++) {
-          folders.add(parts.slice(0, i).join('/'))
+        let dir = getParentDir(n.path)
+        while (dir) {
+          folders.add(dir)
+          dir = getParentDir(dir)
         }
       }
-      for (const [folderPath, entries] of tree.value.entries()) {
-        if (folderPath) folders.add(folderPath)
+      for (const entries of tree.value.values()) {
         for (const e of entries) {
           if (e.kind === 'folder') folders.add(e.path)
         }

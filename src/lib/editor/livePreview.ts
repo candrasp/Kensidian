@@ -177,10 +177,14 @@ function build(view: EditorView, opts: { revealOnCursor: boolean }) {
           const line = state.doc.lineAt(ref.from)
           out.push(Decoration.line({ class: `cm-lp-h${name.slice(-1)}` }).range(line.from))
           const mark = ref.node.firstChild
-          if (mark?.name === 'HeaderMark' && !revealed(line.from, line.to)) {
-            let end = mark.to
-            while (end < line.to && state.sliceDoc(end, end + 1) === ' ') end++
-            hide(mark.from, end)
+          if (mark?.name === 'HeaderMark') {
+            if (!revealed(line.from, line.to)) {
+              let end = mark.to
+              while (end < line.to && state.sliceDoc(end, end + 1) === ' ') end++
+              hide(mark.from, end)
+            } else {
+              out.push(Decoration.mark({ class: 'cm-lp-heading-mark' }).range(mark.from, mark.to))
+            }
           }
           return
         }

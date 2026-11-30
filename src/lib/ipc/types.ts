@@ -96,6 +96,15 @@ export type IpcErrorCode =
 
 export interface IpcError { code: IpcErrorCode; message: string }
 
+export class IpcException extends Error {
+  code: string
+  constructor(code: string, message: string) {
+    super(message)
+    this.name = 'IpcException'
+    this.code = code
+  }
+}
+
 export interface SyncConfigInput { endpoint: string; bucket: string; prefix: string }
 export interface SyncConfig extends SyncConfigInput { hasCredentials: boolean }
 export interface SyncProgress {

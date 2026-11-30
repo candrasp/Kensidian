@@ -17,6 +17,8 @@ import {
 } from '@/lib/editor/commands'
 import { useTabsStore } from '@/stores/tabs'
 import { useVaultStore } from '@/stores/vault'
+import { useToastStore } from '@/stores/toast'
+import { t } from '@/lib/i18n/id'
 import { ipc } from '@/lib/ipc'
 import { imagePreviewExtension } from '@/lib/editor/imageWidget'
 import { clipboardPasteExtension } from '@/lib/editor/clipboard'
@@ -46,6 +48,8 @@ let restoringTimer: ReturnType<typeof setTimeout> | null = null
 const modeCompartment = new Compartment()
 const tabsStore = useTabsStore()
 const vaultStore = useVaultStore()
+const toastStore = useToastStore()
+let conflictNotifiedPath: string | null = null
 
 const externalChange = Annotation.define<boolean>()
 const PARSE_LIMIT = 500_000
@@ -74,15 +78,17 @@ async function saveNote(savePath: string, text: string) {
     const res = await ipc.noteWrite(savePath, text, expectedMtime)
     tab.mtime = res.mtime
     tab.dirty = false
-  } catch {
-    // Jika conflict (mtime berbeda pada disk), baca ulang mtime dan simpan kembali
-    try {
-      const fresh = await ipc.noteRead(savePath)
-      const res = await ipc.noteWrite(savePath, text, fresh.mtime)
-      tab.mtime = res.mtime
-      tab.dirty = false
-    } catch (retryErr) {
-      console.error('Gagal menyimpan catatan:', retryErr)
+    conflictNotifiedPath = null
+  } catch (err: unknown) {
+    const code = (err as { code?: string })?.code
+    if (code === 'CONFLICT') {
+      if (conflictNotifiedPath !== savePath) {
+        conflictNotifiedPath = savePath
+        toastStore.warn(t.noteConflictError)
+      }
+    } else {
+      toastStore.error(t.saveFailedError)
+      console.error('Gagal menyimpan catatan:', err)
     }
   } finally {
     isSaving = false
@@ -256,7 +262,10 @@ function makeExtensions(): Extension[] {
     }),
     markdownHighlightStyle,
     checkboxExtension(),
-    imagePreviewExtension(() => vaultStore.current?.path),
+    imagePreviewExtension(
+      () => vaultStore.current?.path,
+      () => vaultStore.current?.dataDir
+    ),
     clipboardPasteExtension(),
     history(),
     highlightActiveLine(),
@@ -360,6 +369,7 @@ onBeforeUnmount(async () => {
 })
 
 watch(() => props.path, async (_newPath, oldPath) => {
+  conflictNotifiedPath = null
   if (autosaveTimer) clearTimeout(autosaveTimer)
   if (scrollTimer) clearTimeout(scrollTimer)
   stopRestoring()

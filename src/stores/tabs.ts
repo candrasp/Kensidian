@@ -3,6 +3,12 @@ import { ref, computed } from 'vue'
 import type { TabState, NoteMode } from '@/lib/ipc/types'
 import { PROJECT_DASHBOARD_PATH } from '@/lib/constants'
 
+function replacePathPrefix(current: string, oldPath: string, newPath: string): string {
+  if (current === oldPath) return newPath
+  if (current.startsWith(`${oldPath}/`)) return `${newPath}${current.slice(oldPath.length)}`
+  return current
+}
+
 function createEmptyTab(): TabState {
   return {
     id: crypto.randomUUID(),
@@ -128,16 +134,10 @@ export const useTabsStore = defineStore('tabs', () => {
 
   function renamePath(oldPath: string, newPath: string) {
     for (const tab of tabs.value) {
-      if (tab.path === oldPath) {
-        tab.path = newPath
-      } else if (tab.path && tab.path.startsWith(`${oldPath}/`)) {
-        tab.path = `${newPath}${tab.path.slice(oldPath.length)}`
+      if (tab.path) {
+        tab.path = replacePathPrefix(tab.path, oldPath, newPath)
       }
-      tab.history = tab.history.map((h) => {
-        if (h === oldPath) return newPath
-        if (h.startsWith(`${oldPath}/`)) return `${newPath}${h.slice(oldPath.length)}`
-        return h
-      })
+      tab.history = tab.history.map((h) => replacePathPrefix(h, oldPath, newPath))
     }
   }
 
