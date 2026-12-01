@@ -69,7 +69,7 @@ function handleKeydown(e: KeyboardEvent) {
     @click.self="emit('close')"
   >
     <div
-      class="flex flex-col w-full max-w-lg rounded-lg border border-line bg-panel-alt shadow-modal overflow-hidden animate-in fade-in zoom-in-95 duration-100"
+      class="flex flex-col w-full max-w-lg rounded-sm border border-line bg-panel-alt shadow-modal overflow-hidden animate-in fade-in zoom-in-95 duration-100"
       @keydown="handleKeydown"
     >
       <div class="flex items-center gap-2 px-3 border-b border-line bg-panel">

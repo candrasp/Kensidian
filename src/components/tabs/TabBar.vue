@@ -80,9 +80,9 @@ const containerRef = ref<HTMLElement | null>(null)
 const { width: containerWidth } = useElementSize(containerRef)
 
 const maxVisibleTabs = computed(() => {
-  if (!containerWidth.value) return 5
-  const available = containerWidth.value - 120
-  return Math.max(2, Math.min(8, Math.floor(available / 130)))
+  if (!containerWidth.value) return 6
+  const available = containerWidth.value - 90
+  return Math.max(2, Math.min(10, Math.floor(available / 95)))
 })
 
 const visibleTabs = computed(() => {

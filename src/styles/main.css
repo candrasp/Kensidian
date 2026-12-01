@@ -78,10 +78,13 @@
   --font-size-ui-s: 12px;
   --font-size-ui-m: 13px;
   --font-size-ui-l: 15px;
-  --font-size-text: 16px;
+  --font-size-text: 15px;
 }
 
 /* ---------- 5. Scrollbar Minimalis & Ramping ---------- */
+body {
+  font-family: var(--font-ui);
+}
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;

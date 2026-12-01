@@ -1,5 +1,8 @@
 export type IconRef = { set: 'lucide' | 'fa-brands'; name: string }
-export type IconColor = 'red' | 'orange' | 'yellow' | 'green' | 'teal' | 'blue' | 'purple' | 'pink' | 'gray'
+export type IconColor =
+  | 'red' | 'rose' | 'orange' | 'amber' | 'yellow' | 'lime'
+  | 'green' | 'emerald' | 'teal' | 'cyan' | 'blue' | 'indigo'
+  | 'purple' | 'pink' | 'gray'
 export interface ItemStyle { icon?: IconRef; color?: IconColor }
 
 export type NoteMode = 'view' | 'edit'

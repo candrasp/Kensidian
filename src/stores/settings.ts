@@ -14,6 +14,7 @@ export interface Settings {
   fontText: string | null
   fontMono: string | null
   fontSize: number
+  fontSizeUi: number
   readableLineLength: boolean
   lineWidth: number
   defaultNoteMode: NoteMode
@@ -28,12 +29,13 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   language: 'en',
   theme: 'dark',
-  colorScheme: 'nord',
+  colorScheme: 'onedark',
   accentColor: null,
-  fontUi: null,
-  fontText: null,
-  fontMono: null,
-  fontSize: 16,
+  fontUi: '"Inter Variable", Inter, sans-serif',
+  fontText: '"Inter Variable", Inter, sans-serif',
+  fontMono: '"JetBrains Mono", monospace',
+  fontSize: 15,
+  fontSizeUi: 12,
   readableLineLength: true,
   lineWidth: 900,
   defaultNoteMode: 'view',
@@ -59,6 +61,14 @@ export const useSettingsStore = defineStore('settings', () => {
     document.documentElement.setAttribute('data-scheme', scheme)
   }
 
+  function applyFontUi(font: string | null) {
+    if (font) {
+      document.documentElement.style.setProperty('--font-ui', font)
+    } else {
+      document.documentElement.style.removeProperty('--font-ui')
+    }
+  }
+
   function applyFont(font: string | null) {
     if (font) {
       document.documentElement.style.setProperty('--font-text', font)
@@ -79,6 +89,22 @@ export const useSettingsStore = defineStore('settings', () => {
     document.documentElement.style.setProperty('--font-size-text', `${size}px`)
   }
 
+  function applyFontSizeUi(size: number) {
+    const root = document.documentElement.style
+    root.removeProperty('font-size')
+    if (size === 12) {
+      root.removeProperty('--text-xs')
+      root.removeProperty('--text-sm')
+      root.removeProperty('--text-base')
+      root.removeProperty('--dashboard-card-h')
+    } else {
+      root.setProperty('--text-xs', `${size}px`)
+      root.setProperty('--text-sm', `${size + 2}px`)
+      root.setProperty('--text-base', `${size + 4}px`)
+      root.setProperty('--dashboard-card-h', `${Math.round(330 * (size / 12))}px`)
+    }
+  }
+
   async function load() {
     try {
       const saved = await (await import('@/lib/ipc')).ipc.settingsLoad()
@@ -89,10 +115,12 @@ export const useSettingsStore = defineStore('settings', () => {
       // gunakan default
     }
     applyTheme(current.value.theme)
-    applyColorScheme(current.value.colorScheme ?? 'nord')
+    applyColorScheme(current.value.colorScheme ?? 'onedark')
+    applyFontUi(current.value.fontUi)
     applyFont(current.value.fontText)
     applyFontMono(current.value.fontMono)
     applyFontSize(current.value.fontSize)
+    applyFontSizeUi(current.value.fontSizeUi ?? 12)
     setLocale(current.value.language ?? 'en')
   }
 
@@ -101,9 +129,11 @@ export const useSettingsStore = defineStore('settings', () => {
     if (partial.language) setLocale(partial.language)
     if (partial.theme) applyTheme(partial.theme)
     if (partial.colorScheme) applyColorScheme(partial.colorScheme)
+    if (partial.fontUi !== undefined) applyFontUi(partial.fontUi)
     if (partial.fontText !== undefined) applyFont(partial.fontText)
     if (partial.fontMono !== undefined) applyFontMono(partial.fontMono)
     if (partial.fontSize !== undefined) applyFontSize(partial.fontSize)
+    if (partial.fontSizeUi !== undefined) applyFontSizeUi(partial.fontSizeUi)
     try {
       const { ipc } = await import('@/lib/ipc')
       await ipc.settingsSave(current.value)
@@ -112,5 +142,9 @@ export const useSettingsStore = defineStore('settings', () => {
     }
   }
 
-  return { current, load, update, applyTheme, applyColorScheme, applyFont }
+  async function reset() {
+    await update({ ...DEFAULT_SETTINGS })
+  }
+
+  return { current, load, update, reset, applyTheme, applyColorScheme, applyFontUi, applyFont }
 })

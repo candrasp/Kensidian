@@ -29,9 +29,12 @@ import type { NoteMode } from '@/lib/ipc/types'
 const props = withDefaults(defineProps<{
   content: string
   path: string
+  tabId?: string
+  loading?: boolean
   mode?: NoteMode
 }>(), {
-  mode: 'edit'
+  mode: 'edit',
+  loading: false,
 })
 
 const emit = defineEmits<{
@@ -42,7 +45,8 @@ const emit = defineEmits<{
 const editorEl = ref<HTMLDivElement | null>(null)
 let view: EditorView | null = null
 let autosaveTimer: ReturnType<typeof setTimeout> | null = null
-let isSaving = false
+const savingPaths = new Set<string>()
+const pendingSaves = new Map<string, string>()
 let restoring = false
 let restoringTimer: ReturnType<typeof setTimeout> | null = null
 const modeCompartment = new Compartment()
@@ -50,11 +54,17 @@ const tabsStore = useTabsStore()
 const vaultStore = useVaultStore()
 const toastStore = useToastStore()
 let conflictNotifiedPath: string | null = null
+let currentTabId = props.tabId ?? tabsStore.activeId
+const tabStateCache = new Map<string, { path: string; mode: NoteMode; state: EditorState }>()
 
 const externalChange = Annotation.define<boolean>()
 const PARSE_LIMIT = 500_000
 let fullParseTimer: ReturnType<typeof setTimeout> | null = null
 let scrollTimer: ReturnType<typeof setTimeout> | null = null
+
+function currentTab() {
+  return tabsStore.tabs.find((t) => t.id === currentTabId)
+}
 
 function modeExtensions(mode: NoteMode) {
   return mode === 'view'
@@ -63,22 +73,50 @@ function modeExtensions(mode: NoteMode) {
 }
 
 async function saveNote(savePath: string, text: string) {
-  if (isSaving) return
-  const tab = tabsStore.tabs.find((t) => t.path === savePath)
-  if (!tab || !tab.dirty) return
+  if (savingPaths.has(savePath)) {
+    pendingSaves.set(savePath, text)
+    return
+  }
+  const initialTab = tabsStore.tabs.find((t) => t.path === savePath)
+  if (!initialTab || !initialTab.dirty) return
 
-  isSaving = true
+  savingPaths.add(savePath)
+  let currentText = text
   try {
-    let expectedMtime = tab.mtime
-    if (expectedMtime === null) {
-      const readRes = await ipc.noteRead(savePath)
-      expectedMtime = readRes.mtime
-      tab.mtime = readRes.mtime
+    while (true) {
+      const tab = tabsStore.tabs.find((t) => t.path === savePath)
+      if (!tab || !tab.dirty) break
+
+      let expectedMtime = tab.mtime
+      if (expectedMtime === null) {
+        const readRes = await ipc.noteRead(savePath)
+        expectedMtime = readRes.mtime
+        tab.mtime = readRes.mtime
+      }
+      const res = await ipc.noteWrite(savePath, currentText, expectedMtime)
+      tab.mtime = res.mtime
+      conflictNotifiedPath = null
+
+      const queued = pendingSaves.get(savePath)
+      if (queued !== undefined) {
+        pendingSaves.delete(savePath)
+        if (queued !== currentText) {
+          currentText = queued
+          continue
+        }
+      }
+
+      const latestDoc = view && props.path === savePath
+        ? view.state.doc.toString()
+        : tabsStore.getCachedContent(tab.id, savePath)
+      if (latestDoc === currentText) {
+        tab.dirty = false
+      } else if (view && props.path === savePath) {
+        currentText = latestDoc
+        continue
+      }
+      break
     }
-    const res = await ipc.noteWrite(savePath, text, expectedMtime)
-    tab.mtime = res.mtime
-    tab.dirty = false
-    conflictNotifiedPath = null
   } catch (err: unknown) {
     const code = (err as { code?: string })?.code
     if (code === 'CONFLICT') {
@@ -91,7 +129,7 @@ async function saveNote(savePath: string, text: string) {
       console.error('Gagal menyimpan catatan:', err)
     }
   } finally {
-    isSaving = false
+    savingPaths.delete(savePath)
   }
 }
 
@@ -109,7 +147,7 @@ async function saveNow() {
 function scheduleAutosave() {
   if (!view || props.mode === 'view') return
   const currentText = view.state.doc.toString()
-  const tab = tabsStore.activeTab
+  const tab = currentTab()
   if (tab) tab.dirty = true
 
   emit('update:content', currentText)
@@ -129,10 +167,36 @@ function currentTopLine(): number {
 function restoreLine(line: number) {
   if (!view) return
   const n = Math.min(Math.max(1, line), view.state.doc.lines)
-  view.dispatch({
-    effects: EditorView.scrollIntoView(view.state.doc.line(n).from, { y: 'start', yMargin: 0 }),
+  const anchor = () => {
+    if (!view) return
+    const targetLine = Math.min(Math.max(1, n), view.state.doc.lines)
+    view.dispatch({
+      effects: EditorView.scrollIntoView(view.state.doc.line(targetLine).from, { y: 'start', yMargin: 0 }),
+    })
+    view.requestMeasure()
+  }
+  anchor()
+  requestAnimationFrame(() => {
+    if (restoring) anchor()
   })
-  view.requestMeasure()
+}
+
+function restoreScroll(tab: { scrollTop: number; scrollLine: number } | null | undefined) {
+  if (!view || !tab) return
+  if (tab.scrollTop > 0) {
+    const targetTop = tab.scrollTop
+    const applyTop = () => {
+      if (!view || !restoring) return
+      view.scrollDOM.scrollTop = targetTop
+    }
+    view.scrollDOM.scrollTop = targetTop
+    requestAnimationFrame(applyTop)
+    setTimeout(applyTop, 50)
+    return
+  }
+  if (tab.scrollLine > 1) {
+    restoreLine(tab.scrollLine)
+  }
 }
 
 function stopRestoring() {
@@ -294,29 +358,69 @@ function createState(doc: string) {
   return state
 }
 
-function initEditor() {
-  if (!editorEl.value) return
+function saveTabViewState(tabId: string, path: string) {
+  if (!view) return
+  tabsStore.setScrollLine(currentTopLine(), tabId)
+  tabsStore.setScrollTop(view.scrollDOM.scrollTop, tabId)
+  tabStateCache.set(tabId, { path, mode: props.mode, state: view.state })
+}
 
-  view = new EditorView({
-    state: createState(props.content),
-    parent: editorEl.value,
-  })
-  if (props.content.length <= PARSE_LIMIT) {
-    forceParsing(view, view.state.doc.length, 1000)
+function applyStateAndRestore(doc: string) {
+  if (!view) return
+  stopRestoring()
+  const tab = tabsStore.activeTab
+  const cached = tab ? tabStateCache.get(tab.id) : undefined
+  if (cached && cached.path === props.path && cached.mode === props.mode && cached.state.doc.toString() === doc) {
+    view.setState(cached.state)
+  } else {
+    view.setState(createState(doc))
+    if (doc.length <= PARSE_LIMIT) {
+      forceParsing(view, view.state.doc.length, 1000)
+    }
   }
-  emit('view', view)
-
   restoring = true
-  restoreLine(tabsStore.activeTab?.scrollLine ?? 1)
-
+  restoreScroll(tab)
   view.scrollDOM.addEventListener('wheel', stopRestoring, { once: true })
   view.scrollDOM.addEventListener('touchstart', stopRestoring, { once: true })
   view.scrollDOM.addEventListener('pointerdown', stopRestoring, { once: true })
   view.scrollDOM.addEventListener('keydown', stopRestoring, { once: true })
-
   restoringTimer = setTimeout(() => {
     stopRestoring()
   }, 300)
+}
+
+function initEditor() {
+  if (!editorEl.value) return
+
+  const tab = tabsStore.activeTab
+  const cached = !props.loading && tab ? tabStateCache.get(tab.id) : undefined
+  const initialState =
+    cached && cached.path === props.path && cached.mode === props.mode && cached.state.doc.toString() === props.content
+      ? cached.state
+      : createState(props.loading ? '' : props.content)
+
+  view = new EditorView({
+    state: initialState,
+    parent: editorEl.value,
+  })
+  emit('view', view)
+
+  if (props.loading) {
+    restoring = true
+  } else {
+    if (!cached && props.content.length <= PARSE_LIMIT) {
+      forceParsing(view, view.state.doc.length, 1000)
+    }
+    restoring = true
+    restoreScroll(tab)
+    view.scrollDOM.addEventListener('wheel', stopRestoring, { once: true })
+    view.scrollDOM.addEventListener('touchstart', stopRestoring, { once: true })
+    view.scrollDOM.addEventListener('pointerdown', stopRestoring, { once: true })
+    view.scrollDOM.addEventListener('keydown', stopRestoring, { once: true })
+    restoringTimer = setTimeout(() => {
+      stopRestoring()
+    }, 300)
+  }
 
   view.scrollDOM.addEventListener('scroll', handleEditorScroll)
 }
@@ -325,18 +429,21 @@ function handleEditorScroll() {
   if (restoring) return
   if (scrollTimer) clearTimeout(scrollTimer)
   scrollTimer = setTimeout(() => {
-    if (view) tabsStore.setScrollLine(currentTopLine())
+    if (view) {
+      tabsStore.setScrollLine(currentTopLine(), currentTabId)
+      tabsStore.setScrollTop(view.scrollDOM.scrollTop, currentTabId)
+    }
   }, 150)
 }
 
 function handleBeforeUnload() {
-  if (view && tabsStore.activeTab?.dirty) {
+  if (view && currentTab()?.dirty) {
     saveNow()
   }
 }
 
 function handleVisibilityChange() {
-  if (document.visibilityState === 'hidden' && view && tabsStore.activeTab?.dirty) {
+  if (document.visibilityState === 'hidden' && view && currentTab()?.dirty) {
     saveNow()
   }
 }
@@ -347,60 +454,65 @@ onMounted(() => {
   document.addEventListener('visibilitychange', handleVisibilityChange)
 })
 
-onBeforeUnmount(async () => {
+onBeforeUnmount(() => {
   window.removeEventListener('beforeunload', handleBeforeUnload)
   document.removeEventListener('visibilitychange', handleVisibilityChange)
   if (autosaveTimer) clearTimeout(autosaveTimer)
   if (fullParseTimer) clearTimeout(fullParseTimer)
   if (scrollTimer) clearTimeout(scrollTimer)
+  const wasRestoring = restoring
   stopRestoring()
   if (view) {
-    if (!restoring) {
-      tabsStore.setScrollLine(currentTopLine())
+    if (!wasRestoring) {
+      saveTabViewState(currentTabId, props.path)
     }
     view.scrollDOM.removeEventListener('scroll', handleEditorScroll)
-    if (tabsStore.activeTab?.dirty && !vaultStore.isSwitchingVault) {
+    if (currentTab()?.dirty && !vaultStore.isSwitchingVault) {
       const text = view.state.doc.toString()
-      await saveNote(props.path, text)
+      void saveNote(props.path, text)
     }
     view.destroy()
     view = null
+    emit('view', null)
   }
 })
 
-watch(() => props.path, async (_newPath, oldPath) => {
+watch([() => props.path, () => props.tabId], ([_newPath, newTabId], [oldPath, oldTabId]) => {
   conflictNotifiedPath = null
-  if (autosaveTimer) clearTimeout(autosaveTimer)
-  if (scrollTimer) clearTimeout(scrollTimer)
-  stopRestoring()
+  if (autosaveTimer) {
+    clearTimeout(autosaveTimer)
+    autosaveTimer = null
+  }
+  if (scrollTimer) {
+    clearTimeout(scrollTimer)
+    scrollTimer = null
+  }
+  const prevTabId = oldTabId ?? currentTabId
+  currentTabId = newTabId ?? tabsStore.activeId
+
   if (view && oldPath) {
-    if (!restoring) {
-      tabsStore.setScrollLine(currentTopLine())
+    const oldTab = tabsStore.tabs.find((t) => t.id === prevTabId) ?? tabsStore.tabs.find((t) => t.path === oldPath)
+    if (!restoring && oldTab) {
+      saveTabViewState(oldTab.id, oldPath)
     }
-    const text = view.state.doc.toString()
-    emit('update:content', text)
-    if (tabsStore.tabs.find((t) => t.path === oldPath)?.dirty) {
-      await saveNote(oldPath, text)
+    if (oldTab?.dirty) {
+      void saveNote(oldPath, view.state.doc.toString())
     }
   }
 
-  if (view) {
-    view.setState(createState(props.content))
-    if (props.content.length <= PARSE_LIMIT) {
-      forceParsing(view, view.state.doc.length, 1000)
-    }
+  if (!view) return
+  if (props.loading) {
+    stopRestoring()
     restoring = true
-    restoreLine(tabsStore.activeTab?.scrollLine ?? 1)
-
-    view.scrollDOM.addEventListener('wheel', stopRestoring, { once: true })
-    view.scrollDOM.addEventListener('touchstart', stopRestoring, { once: true })
-    view.scrollDOM.addEventListener('pointerdown', stopRestoring, { once: true })
-    view.scrollDOM.addEventListener('keydown', stopRestoring, { once: true })
-
-    restoringTimer = setTimeout(() => {
-      stopRestoring()
-    }, 300)
+    view.setState(createState(''))
+    return
   }
+  applyStateAndRestore(props.content)
+})
+
+watch(() => props.loading, (loading, wasLoading) => {
+  if (!view || !wasLoading || loading) return
+  applyStateAndRestore(props.content)
 })
 
 watch(() => props.mode, (m) => {
@@ -410,19 +522,19 @@ watch(() => props.mode, (m) => {
 })
 
 watch(() => props.content, (newContent) => {
-  if (!view || view.state.doc.toString() === newContent) return
+  if (props.loading || !view || view.state.doc.toString() === newContent) return
   if (view.state.doc.length === 0) {
-    // muat pertama: pasang state yang sudah ter-parse penuh
-    view.setState(createState(newContent))
-    restoreLine(tabsStore.activeTab?.scrollLine ?? 1)
+    applyStateAndRestore(newContent)
     return
   }
-  if (!tabsStore.activeTab?.dirty) {
+  if (!currentTab()?.dirty) {
     view.dispatch({
       changes: { from: 0, to: view.state.doc.length, insert: newContent },
       annotations: [externalChange.of(true), Transaction.addToHistory.of(false)],
     })
-    forceParsing(view, view.state.doc.length, 200)
+    if (newContent.length <= PARSE_LIMIT) {
+      forceParsing(view, view.state.doc.length, 500)
+    }
   }
 })
 </script>

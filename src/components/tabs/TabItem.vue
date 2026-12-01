@@ -41,7 +41,7 @@ function handleAuxClick(e: MouseEvent) {
       :class="[
         'group relative flex h-8 min-w-[70px] max-w-[160px] shrink items-center justify-between gap-1.5 rounded-t-sm px-3 text-xs select-none cursor-pointer transition-colors duration-100 -mb-px',
         active
-          ? 'border-t border-x border-line bg-app text-fg font-medium z-10'
+          ? 'border-t-2 border-t-accent border-x border-x-line bg-app text-fg font-medium z-10'
           : 'text-fg-muted hover:bg-hover hover:text-fg border-b border-transparent',
       ]"
       @click="emit('activate')"

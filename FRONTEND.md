@@ -454,6 +454,10 @@ Pola **WAJIB**: nilai mentah per tema di `:root[data-theme]`, lalu didaftarkan k
 | Kode & source mode | `--font-mono` | 0.875em | 400 | 1.6 |
 | Command palette input | `--font-ui` | 15px (`ui-l`) | 400 | — |
 
+
+---
+
+
 Skala judul (relatif ke ukuran isi): H1 `1.802em` / H2 `1.602em` / H3 `1.424em` / H4 `1.266em` / H5 `1.125em` / H6 `1em`; berat judul 700 (H1–H3) dan 600 (H4–H6); margin atas `1.2em`, bawah `0.4em`. Warna dari `--h1`..`--h6`.
 
 ### 5.3 Radius, border, bayangan
@@ -516,7 +520,6 @@ export interface ItemStyle { icon?: IconRef; color?: IconColor }   // gaya satu 
 | Window: min / max / restore / close | `Minus` / `Square` / `Copy` / `X` |
 
 ---
-
 ## 6. Layout dan Window
 
 ### 6.1 Struktur (mengikuti screenshot referensi)

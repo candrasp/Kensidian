@@ -89,10 +89,14 @@ async function handleConfirmRename(path: string, newName: string) {
   const createdKind = newlyCreated.value?.kind
   newlyCreated.value = null
 
-  const newPath = await vaultStore.renameItem(path, newName)
-  tabsStore.renamePath(path, newPath)
-  if (isCreated && createdKind === 'file') {
-    tabsStore.openPath(newPath, { mode: 'edit' })
+  try {
+    const newPath = await vaultStore.renameItem(path, newName)
+    tabsStore.renamePath(path, newPath)
+    if (isCreated && createdKind === 'file') {
+      tabsStore.openPath(newPath, { mode: 'edit' })
+    }
+  } catch (err) {
+    toastStore.error(err instanceof Error ? err.message : 'Gagal mengubah nama')
   }
 }
 

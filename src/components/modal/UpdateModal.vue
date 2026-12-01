@@ -20,9 +20,21 @@ const {
 } = useUpdater()
 const toastStore = useToastStore()
 
+const SECTION_KINDS: Record<string, string> = {
+  added: 'added',
+  fixed: 'fixed',
+  changed: 'changed',
+  removed: 'removed',
+  security: 'removed',
+}
+
 const renderedNotes = computed(() => {
   if (!releaseNotes.value) return ''
-  return renderMarkdown(releaseNotes.value).html
+  const html = renderMarkdown(releaseNotes.value).html
+  return html.replace(/<h3[^>]*>(Added|Fixed|Changed|Removed|Security)<\/h3>/gi, (_m, label: string) => {
+    const kind = SECTION_KINDS[label.toLowerCase()] ?? 'added'
+    return `<h3 class="update-badge update-badge--${kind}">${label}</h3>`
+  })
 })
 
 function formatDate(dateStr: string): string {
@@ -49,7 +61,7 @@ async function handleDownload() {
 <template>
   <div class="fixed inset-0 z-150 flex items-center justify-center bg-black/60 backdrop-blur-xs select-none p-4 animate-in fade-in duration-100">
     <div
-      class="relative flex flex-col w-full max-w-lg max-h-[85vh] rounded-lg border border-line bg-panel shadow-modal overflow-hidden text-fg"
+      class="relative flex flex-col w-full max-w-lg max-h-[85vh] rounded-sm border border-line bg-panel shadow-modal overflow-hidden text-fg"
       @click.stop
     >
       <!-- Header -->
@@ -86,12 +98,12 @@ async function handleDownload() {
           </span>
           <div
             v-if="renderedNotes"
-            class="max-h-60 overflow-y-auto rounded-md border border-line bg-panel-alt/50 px-3.5 py-3 text-xs leading-relaxed text-fg select-text prose prose-invert prose-xs max-w-none [&>*:last-child]:mb-2"
+            class="update-notes max-h-60 overflow-y-auto rounded-sm border border-line bg-panel-alt/50 px-3.5 py-3 text-xs leading-relaxed text-fg select-text [&>*:last-child]:mb-1"
             v-html="renderedNotes"
           />
           <div
             v-else
-            class="rounded-md border border-line bg-panel-alt/40 px-3.5 py-3 text-fg-muted text-[11px]"
+            class="rounded-sm border border-line bg-panel-alt/40 px-3.5 py-3 text-fg-muted text-[11px]"
           >
             {{ t.noReleaseNotes }}
           </div>
@@ -124,3 +136,50 @@ async function handleDownload() {
     </div>
   </div>
 </template>
+
+<style scoped>
+.update-notes :deep(.update-badge) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  margin: 12px 0 6px;
+}
+.update-notes :deep(.update-badge::before) {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background-color: currentColor;
+  flex-shrink: 0;
+}
+.update-notes :deep(.update-badge:first-child) {
+  margin-top: 0;
+}
+.update-notes :deep(.update-badge--added) {
+  color: #98c379;
+}
+.update-notes :deep(.update-badge--fixed) {
+  color: #61afef;
+}
+.update-notes :deep(.update-badge--changed) {
+  color: #e5c07b;
+}
+.update-notes :deep(.update-badge--removed) {
+  color: #e06c75;
+}
+.update-notes :deep(ul) {
+  list-style: disc;
+  padding-left: 16px;
+  margin: 0 0 8px;
+}
+.update-notes :deep(li) {
+  margin: 4px 0;
+  color: var(--fg-muted);
+}
+.update-notes :deep(li strong) {
+  color: var(--fg);
+}
+</style>

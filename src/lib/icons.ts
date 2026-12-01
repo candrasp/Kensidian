@@ -28,6 +28,18 @@ import {
   ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Filter, SlidersHorizontal,
   Maximize, Minimize, ZoomIn, ZoomOut, Move, MoreVertical, MoreHorizontal,
   Vault, Building, Building2, Landmark,
+  Notebook, NotebookPen, BookOpen, BookMarked, Library, Award, Trophy, Crown, Gem,
+  Map, MapPin, Navigation, Flag, BookmarkPlus, Tags, Paperclip, Inbox, Send, Mail,
+  Bell, Megaphone, Radio, Podcast, Headphones, Mic, Camera, Film, Clapperboard,
+  Gamepad2, Puzzle, Dumbbell, HeartPulse, Stethoscope, Pill, Apple, Utensils,
+  ChefHat, ShoppingBag, CreditCard, Coins, PiggyBank, Receipt, Calculator, Scale,
+  Gavel, Hammer, Wrench, Cog, CircuitBoard, ShieldCheck, ShieldAlert, Fingerprint,
+  QrCode, Sun, Moon, Sunrise, Sunset, CloudRain, Snowflake, Wind, Trees, Leaf,
+  Flower2, Sprout, Mountain, Waves, Anchor, Ship, Train, Bike, Footprints,
+  Satellite, Telescope, Microscope, Atom, FlaskConical, Dna, AlarmClock,
+  CalendarDays, CalendarCheck, ListChecks, ClipboardList, FileCheck, FileWarning,
+  FileSearch, FileSpreadsheet, Presentation, Newspaper, ScrollText, StickyNote,
+  Highlighter, Eraser, PaintBucket, Shapes, Sticker,
 } from 'lucide-vue-next'
 import {
   faYoutube, faXTwitter, faInstagram, faFacebook, faLinkedin, faTiktok,
@@ -76,6 +88,18 @@ export const LUCIDE_ICONS: Record<string, VueComponent> = {
   ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Filter, SlidersHorizontal,
   Maximize, Minimize, ZoomIn, ZoomOut, Move, MoreVertical, MoreHorizontal,
   Vault, Building, Building2, Landmark,
+  Notebook, NotebookPen, BookOpen, BookMarked, Library, Award, Trophy, Crown, Gem,
+  Map, MapPin, Navigation, Flag, BookmarkPlus, Tags, Paperclip, Inbox, Send, Mail,
+  Bell, Megaphone, Radio, Podcast, Headphones, Mic, Camera, Film, Clapperboard,
+  Gamepad2, Puzzle, Dumbbell, HeartPulse, Stethoscope, Pill, Apple, Utensils,
+  ChefHat, ShoppingBag, CreditCard, Coins, PiggyBank, Receipt, Calculator, Scale,
+  Gavel, Hammer, Wrench, Cog, CircuitBoard, ShieldCheck, ShieldAlert, Fingerprint,
+  QrCode, Sun, Moon, Sunrise, Sunset, CloudRain, Snowflake, Wind, Trees, Leaf,
+  Flower2, Sprout, Mountain, Waves, Anchor, Ship, Train, Bike, Footprints,
+  Satellite, Telescope, Microscope, Atom, FlaskConical, Dna, AlarmClock,
+  CalendarDays, CalendarCheck, ListChecks, ClipboardList, FileCheck, FileWarning,
+  FileSearch, FileSpreadsheet, Presentation, Newspaper, ScrollText, StickyNote,
+  Highlighter, Eraser, PaintBucket, Shapes, Sticker,
 }
 
 export const FA_BRAND_ICONS: Record<string, IconDefinition> = {

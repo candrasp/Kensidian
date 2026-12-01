@@ -1,7 +1,11 @@
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
+import { ref, computed, reactive } from 'vue'
 import type { TabState, NoteMode } from '@/lib/ipc/types'
 import { PROJECT_DASHBOARD_PATH } from '@/lib/constants'
+import { useToastStore } from './toast'
+import { t } from '@/lib/i18n/id'
+
+export const MAX_TABS = 10
 
 function replacePathPrefix(current: string, oldPath: string, newPath: string): string {
   if (current === oldPath) return newPath
@@ -28,6 +32,20 @@ export const useTabsStore = defineStore('tabs', () => {
   const tabs = ref<TabState[]>([createEmptyTab()])
   const activeId = ref<string>(tabs.value[0].id)
   const activeContent = ref<string>('')
+  const contentCache = reactive(new Map<string, { path: string; content: string }>())
+
+  function getCachedContent(id: string, path: string): string | undefined {
+    const entry = contentCache.get(id)
+    return entry && entry.path === path ? entry.content : undefined
+  }
+
+  function setCachedContent(id: string, path: string, content: string) {
+    contentCache.set(id, { path, content })
+  }
+
+  function clearCachedContent(id: string) {
+    contentCache.delete(id)
+  }
 
   const activeTab = computed(() =>
     tabs.value.find((tab) => tab.id === activeId.value) ?? null
@@ -36,6 +54,10 @@ export const useTabsStore = defineStore('tabs', () => {
   const activePath = computed(() => activeTab.value?.path ?? null)
 
   function openNewTab() {
+    if (tabs.value.length >= MAX_TABS) {
+      useToastStore().warn(t.maxTabsReached)
+      return
+    }
     const newTab = createEmptyTab()
     tabs.value.push(newTab)
     activeId.value = newTab.id
@@ -65,6 +87,11 @@ export const useTabsStore = defineStore('tabs', () => {
       currentTab.historyIndex++
       currentTab.path = path
       if (options?.mode) currentTab.mode = options.mode
+      return
+    }
+
+    if (tabs.value.length >= MAX_TABS) {
+      useToastStore().warn(t.maxTabsReached)
       return
     }
 
@@ -111,7 +138,11 @@ export const useTabsStore = defineStore('tabs', () => {
       mtime: null,
       pinned: true,
     }
-    // Sisipkan di posisi pertama
+    // Sisipkan di posisi pertama sambil menjaga batas MAX_TABS
+    if (tabs.value.length >= MAX_TABS) {
+      const dropIdx = [...tabs.value].reverse().findIndex((t) => !t.pinned && t.id !== activeId.value)
+      if (dropIdx !== -1) tabs.value.splice(tabs.value.length - 1 - dropIdx, 1)
+    }
     tabs.value.unshift(dashboardTab)
     activeId.value = dashboardTab.id
   }
@@ -122,6 +153,7 @@ export const useTabsStore = defineStore('tabs', () => {
     if (tabs.value[idx].pinned) return // Tab pinned (seperti Dashboard) tidak boleh ditutup
 
     tabs.value.splice(idx, 1)
+    contentCache.delete(id)
     if (tabs.value.length === 0) {
       const fallback = createEmptyTab()
       tabs.value.push(fallback)
@@ -138,6 +170,8 @@ export const useTabsStore = defineStore('tabs', () => {
         tab.path = replacePathPrefix(tab.path, oldPath, newPath)
       }
       tab.history = tab.history.map((h) => replacePathPrefix(h, oldPath, newPath))
+      const cached = contentCache.get(tab.id)
+      if (cached) cached.path = replacePathPrefix(cached.path, oldPath, newPath)
     }
   }
 
@@ -197,6 +231,7 @@ export const useTabsStore = defineStore('tabs', () => {
     tabs.value = [initial]
     activeId.value = initial.id
     activeContent.value = ''
+    contentCache.clear()
   }
 
   return {
@@ -222,5 +257,8 @@ export const useTabsStore = defineStore('tabs', () => {
     reloadCurrentNote,
     resetTabs,
     ensureProjectDashboardTab,
+    getCachedContent,
+    setCachedContent,
+    clearCachedContent,
   }
 })

@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, shallowRef, watch, onMounted, onUnmounted } from 'vue'
+import { computed, markRaw, reactive, shallowRef, watch, onMounted, onUnmounted } from 'vue'
 import { EditorView } from '@codemirror/view'
 import { openSearchPanel } from '@codemirror/search'
 import { useVaultStore } from '@/stores/vault'
 import { useUiStore } from '@/stores/ui'
 import { useTabsStore } from '@/stores/tabs'
-import { ipc } from '@/lib/ipc'
+import { ipc, isTauri } from '@/lib/ipc'
 import TitleBar from './TitleBar.vue'
 import LeftSidebar from './LeftSidebar.vue'
 import RightSidebar from './RightSidebar.vue'
@@ -35,6 +35,27 @@ const isNoteActive = computed(() => Boolean(tabsStore.activePath && tabsStore.ac
 const maxLeftSidebar = () => Math.min(480, window.innerWidth - 420)
 const maxRightSidebar = () => Math.min(480, window.innerWidth - 420)
 const editorView = shallowRef<EditorView | null>(null)
+const viewsByTab = new Map<string, EditorView>()
+const loadingTabs = reactive(new Set<string>())
+const noteTabs = computed(() =>
+  tabsStore.tabs.filter((tab) => Boolean(tab.path && tab.path !== PROJECT_DASHBOARD_PATH))
+)
+
+function handleTabView(tabId: string, v: EditorView | null) {
+  if (v) viewsByTab.set(tabId, markRaw(v))
+  else viewsByTab.delete(tabId)
+  if (tabId === tabsStore.activeId) {
+    editorView.value = v ? markRaw(v) : null
+  }
+}
+
+watch(
+  () => tabsStore.activeId,
+  (id) => {
+    editorView.value = viewsByTab.get(id) ?? null
+  },
+  { immediate: true }
+)
 
 function handleScrollToHeading(heading: { text: string; line: number }) {
   if (editorView.value) {
@@ -69,30 +90,102 @@ function handleGlobalKeydown(e: KeyboardEvent) {
   }
 }
 
-onMounted(() => window.addEventListener('keydown', handleGlobalKeydown, true))
-onUnmounted(() => window.removeEventListener('keydown', handleGlobalKeydown, true))
+let unlistenVault: (() => void) | null = null
+let externalReloadTimer: ReturnType<typeof setTimeout> | null = null
+let isDisposed = false
 
+async function reloadCleanTabsFromDisk() {
+  for (const tab of noteTabs.value) {
+    if (!tab.dirty && tab.id !== tabsStore.activeId) {
+      tabsStore.clearCachedContent(tab.id)
+    }
+  }
+  const tab = tabsStore.activeTab
+  const path = tab?.path
+  if (!tab || !path || path === PROJECT_DASHBOARD_PATH || tab.dirty) return
+  const token = ++contentReadToken
+  try {
+    const res = await ipc.noteRead(path)
+    if (token !== contentReadToken || tabsStore.activePath !== path || tab.dirty) return
+    if (tab.mtime === res.mtime && tabsStore.getCachedContent(tab.id, path) === res.content) return
+    tab.mtime = res.mtime
+    tabsStore.setCachedContent(tab.id, path, res.content)
+    tabsStore.activeContent = res.content
+  } catch {
+    // Abaikan error sementara saat file sedang ditulis oleh proses eksternal
+  }
+}
+
+function scheduleExternalReload() {
+  if (externalReloadTimer) clearTimeout(externalReloadTimer)
+  externalReloadTimer = setTimeout(() => {
+    externalReloadTimer = null
+    void reloadCleanTabsFromDisk()
+  }, 300)
+}
+
+onMounted(async () => {
+  window.addEventListener('keydown', handleGlobalKeydown, true)
+  if (isTauri) {
+    const { listen } = await import('@tauri-apps/api/event')
+    const unlisten = await listen('vault:changed', scheduleExternalReload)
+    if (isDisposed) unlisten()
+    else unlistenVault = unlisten
+  }
+})
+
+onUnmounted(() => {
+  isDisposed = true
+  window.removeEventListener('keydown', handleGlobalKeydown, true)
+  if (externalReloadTimer) clearTimeout(externalReloadTimer)
+  unlistenVault?.()
+})
+
+let contentReadToken = 0
 watch(
   [() => tabsStore.activePath, () => tabsStore.reloadTrigger],
-  async ([path]) => {
-    if (!path) {
+  async ([path], [_oldPath, oldReload]) => {
+    const token = ++contentReadToken
+    const tab = tabsStore.activeTab
+    if (!path || path === PROJECT_DASHBOARD_PATH || !tab) {
       tabsStore.activeContent = ''
       return
     }
+    const isReload = oldReload !== undefined && tabsStore.reloadTrigger !== oldReload
+    const cached = isReload ? undefined : tabsStore.getCachedContent(tab.id, path)
+    if (cached !== undefined) {
+      loadingTabs.delete(tab.id)
+      tabsStore.activeContent = cached
+    } else {
+      loadingTabs.add(tab.id)
+      tabsStore.activeContent = ''
+    }
     try {
       const res = await ipc.noteRead(path)
-      const tab = tabsStore.activeTab
-      if (tab && tab.path === path) {
+      if (token !== contentReadToken || tabsStore.activePath !== path) return
+      const shouldUpdate = cached === undefined || (tab.mtime !== res.mtime && !tab.dirty)
+      if (shouldUpdate) {
         tab.mtime = res.mtime
         tab.dirty = false
+        tabsStore.setCachedContent(tab.id, path, res.content)
+        tabsStore.activeContent = res.content
       }
-      tabsStore.activeContent = res.content
+      loadingTabs.delete(tab.id)
     } catch {
-      tabsStore.activeContent = ''
+      if (token !== contentReadToken || tabsStore.activePath !== path) return
+      loadingTabs.delete(tab.id)
+      if (cached === undefined) tabsStore.activeContent = ''
     }
   },
   { immediate: true }
 )
+
+function handleTabContentUpdate(tabId: string, path: string, val: string) {
+  tabsStore.setCachedContent(tabId, path, val)
+  if (tabId === tabsStore.activeId) {
+    tabsStore.activeContent = val
+  }
+}
 </script>
 
 <template>
@@ -115,17 +208,30 @@ watch(
         <FormatToolbar v-if="tabsStore.activePath && tabsStore.activeTab?.mode === 'edit'" :view="editorView" />
 
         <div class="relative flex-1 min-h-0">
-          <ProjectDashboard v-if="tabsStore.activePath === PROJECT_DASHBOARD_PATH" />
-          <EditorContextMenu v-else-if="tabsStore.activePath" :mode="tabsStore.activeTab?.mode ?? 'view'" :view="editorView">
-            <EditorPane
-              :content="tabsStore.activeContent"
-              :path="tabsStore.activePath"
-              :mode="tabsStore.activeTab?.mode ?? 'view'"
-              @update:content="tabsStore.activeContent = $event"
-              @view="editorView = $event"
-            />
-          </EditorContextMenu>
-          <NewTabPage v-else />
+          <div class="absolute inset-0" :class="isNoteActive ? 'visible z-10' : 'invisible pointer-events-none z-0'">
+            <EditorContextMenu :mode="tabsStore.activeTab?.mode ?? 'view'" :view="editorView">
+              <div class="relative h-full w-full">
+                <div
+                  v-for="tab in noteTabs"
+                  :key="tab.id"
+                  class="absolute inset-0"
+                  :class="tab.id === tabsStore.activeId ? 'visible z-10' : 'invisible pointer-events-none z-0'"
+                >
+                  <EditorPane
+                    :content="tabsStore.getCachedContent(tab.id, tab.path!) ?? ''"
+                    :path="tab.path!"
+                    :tab-id="tab.id"
+                    :loading="loadingTabs.has(tab.id)"
+                    :mode="tab.mode"
+                    @update:content="handleTabContentUpdate(tab.id, tab.path!, $event)"
+                    @view="handleTabView(tab.id, $event)"
+                  />
+                </div>
+              </div>
+            </EditorContextMenu>
+          </div>
+          <ProjectDashboard v-if="tabsStore.activePath === PROJECT_DASHBOARD_PATH" class="relative z-20 h-full w-full" />
+          <NewTabPage v-else-if="!tabsStore.activePath" class="relative z-20 h-full w-full" />
         </div>
 
         <StatusBar

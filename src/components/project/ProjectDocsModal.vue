@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { X, BookMarked, FilePlus2, ExternalLink, Copy, Check } from 'lucide-vue-next'
 import { useVaultStore } from '@/stores/vault'
 import { useTabsStore } from '@/stores/tabs'
@@ -31,6 +31,31 @@ const toastStore = useToastStore()
 const activeCategory = ref<DocCategory>('core')
 const copiedFile = ref<string | null>(null)
 const creatingFile = ref<string | null>(null)
+const extraExistingFiles = ref<Set<string>>(new Set())
+
+async function checkNonMarkdownDocs() {
+  const found = new Set<string>()
+  const nonMd = PROJECT_DOC_SPECS.filter((d) => !d.filename.endsWith('.md'))
+  await Promise.all(
+    nonMd.map(async (d) => {
+      try {
+        await ipc.noteRead(d.filename)
+        found.add(d.filename.toUpperCase())
+      } catch {
+        // File tidak ada
+      }
+    }),
+  )
+  extraExistingFiles.value = found
+}
+
+watch(
+  () => props.open,
+  (isOpen) => {
+    if (isOpen) void checkNonMarkdownDocs()
+  },
+  { immediate: true },
+)
 
 const writingRules = computed(() => DOC_WRITING_RULES[currentLocale.value])
 const localizedCategories = computed(() =>
@@ -50,7 +75,8 @@ const rootFiles = computed(() => {
 })
 
 function existsInRoot(filename: string): boolean {
-  return rootFiles.value.has(filename.toUpperCase())
+  const upper = filename.toUpperCase()
+  return rootFiles.value.has(upper) || extraExistingFiles.value.has(upper)
 }
 
 async function handleCreateDoc(spec: ProjectDocSpec) {
@@ -91,7 +117,7 @@ async function handleCopyPrompt(spec: ProjectDocSpec) {
 
 <template>
   <div v-if="props.open" class="fixed inset-0 z-110 flex items-center justify-center bg-scrim backdrop-blur-xs select-none p-4" @click.self="emit('close')">
-    <div class="flex flex-col w-full max-w-3xl h-[640px] max-h-[90vh] rounded-lg border border-line bg-panel-alt shadow-modal overflow-hidden">
+    <div class="flex flex-col w-full max-w-3xl h-[640px] max-h-[90vh] rounded-sm border border-line bg-panel-alt shadow-modal overflow-hidden">
       <div class="flex items-center justify-between px-4 py-3 border-b border-line bg-panel">
         <div class="flex items-center gap-2">
           <BookMarked class="h-4 w-4 text-accent" :stroke-width="1.75" />

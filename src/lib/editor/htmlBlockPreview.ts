@@ -4,6 +4,7 @@ import { syntaxTree } from '@codemirror/language'
 import DOMPurify from 'dompurify'
 import { resolveHtmlImageUrl } from '@/lib/markdown/image'
 import { openTarget } from './livePreview'
+import { sanitizeInlineStyle } from './inlineDecorations'
 import { useVaultStore } from '@/stores/vault'
 
 const ALLOWED_URI =
@@ -14,11 +15,22 @@ function sanitizeHtmlBlock(rawHtml: string, vaultPath?: string, dataDir?: string
     /(<img\b[^>]*\bsrc\s*=\s*["'])([^"']+)(["'][^>]*>)/gi,
     (_m, pre: string, src: string, post: string) => `${pre}${resolveHtmlImageUrl(src, vaultPath, dataDir)}${post}`,
   )
-  return DOMPurify.sanitize(withResolvedImages, {
+  const clean = DOMPurify.sanitize(withResolvedImages, {
     USE_PROFILES: { html: true },
     ADD_ATTR: ['align', 'target', 'loading'],
+    FORBID_TAGS: ['style', 'link', 'iframe', 'object', 'embed', 'script'],
     ALLOWED_URI_REGEXP: ALLOWED_URI,
   }).trim()
+  if (!clean) return ''
+
+  const tpl = document.createElement('template')
+  tpl.innerHTML = clean
+  for (const el of tpl.content.querySelectorAll<HTMLElement>('[style]')) {
+    const safe = sanitizeInlineStyle(el.getAttribute('style') ?? '')
+    if (safe) el.setAttribute('style', safe)
+    else el.removeAttribute('style')
+  }
+  return tpl.innerHTML.trim()
 }
 
 class HtmlBlockWidget extends WidgetType {
@@ -38,6 +50,8 @@ class HtmlBlockWidget extends WidgetType {
     const wrap = document.createElement('div')
     wrap.className = 'cm-lp-html-block'
     wrap.style.whiteSpace = 'normal'
+    wrap.style.position = 'relative'
+    wrap.style.overflow = 'hidden'
     wrap.innerHTML = this.html
 
     for (const img of Array.from(wrap.querySelectorAll('img'))) {

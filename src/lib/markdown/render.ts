@@ -5,6 +5,7 @@ import DOMPurify from 'dompurify'
 import { isImageFile, parseImageAttributes, resolveImageUrl } from './image'
 import { taskListPlugin } from './taskList'
 import { mathPlugin } from './math'
+import { calloutPlugin } from './callout'
 import { isValidCssColor } from '@/lib/color/colorValidator'
 
 export interface HeadingItem {
@@ -45,6 +46,21 @@ const COPY_BTN_SVG = `<button type="button" class="code-copy-btn" title="Salin k
 
 const PREVIEW_LANGS = new Set(['svg'])
 const WRAP_LANGS = new Set(['prompt', 'text', 'txt', 'plain', 'markdown', 'md'])
+const HLJS_FALLBACK: Record<string, string> = {
+  nasm: 'x86asm',
+  asm: 'x86asm',
+  zig: 'rust',
+  solidity: 'typescript',
+  sol: 'typescript',
+}
+
+export function resolveHljsLanguage(lang: string): string | null {
+  const key = lang.toLowerCase()
+  if (hljs.getLanguage(key)) return key
+  const mapped = HLJS_FALLBACK[key]
+  return mapped && hljs.getLanguage(mapped) ? mapped : null
+}
+
 // Bahasa-bahasa umum yang aman di-auto-detect tanpa false positive GAUSS
 const COMMON_CODE_LANGS = ['javascript', 'typescript', 'css', 'json', 'bash', 'sql', 'python', 'rust', 'html', 'xml', 'yaml', 'markdown']
 
@@ -116,9 +132,10 @@ const md: InstanceType<typeof MarkdownIt> = new MarkdownIt({
     const langBadge = safeLang ? `<span class="code-lang">${safeLang}</span>` : ''
     const header = `<div class="code-header">${langBadge}${COPY_BTN_SVG}</div>`
 
-    if (effectiveLang && hljs.getLanguage(effectiveLang)) {
+    const hlLang = effectiveLang ? resolveHljsLanguage(effectiveLang) : null
+    if (hlLang) {
       try {
-        let highlighted = hljs.highlight(str, { language: effectiveLang, ignoreIllegals: true }).value
+        let highlighted = hljs.highlight(str, { language: hlLang, ignoreIllegals: true }).value
         highlighted = addColorSwatches(highlighted)
         const isWrap = WRAP_LANGS.has(effectiveLang)
         const wrapClass = isWrap ? ' code-block--wrap' : ''
@@ -139,6 +156,7 @@ const md: InstanceType<typeof MarkdownIt> = new MarkdownIt({
 
 md.use(taskListPlugin)
 md.use(mathPlugin)
+md.use(calloutPlugin)
 
 // Custom renderer untuk code_inline (`#61afef`, `rgb(...)`) agar tabel/teks ber-backtick memunculkan swatch
 const defaultCodeInline =

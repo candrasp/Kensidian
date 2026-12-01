@@ -52,7 +52,7 @@ onUnmounted(() => {
     class="fixed inset-0 z-120 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
     @click.self="emit('close')"
   >
-    <div class="flex flex-col w-full max-w-sm rounded-lg border border-line bg-panel-alt shadow-2xl p-4 text-xs text-fg">
+    <div class="flex flex-col w-full max-w-sm rounded-sm border border-line bg-panel-alt shadow-2xl p-4 text-xs text-fg">
       <div class="flex items-start justify-between gap-3">
         <div class="flex items-center gap-2 text-danger font-semibold">
           <Trash2 class="h-4 w-4" />

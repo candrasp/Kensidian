@@ -34,8 +34,16 @@ export function parseImageAttributes(raw: string): {
   return { fileName, alt, width, height }
 }
 
+function safeConvertFileSrc(fullPath: string, fallback: string): string {
+  try {
+    return convertFileSrc(fullPath)
+  } catch {
+    return fallback
+  }
+}
+
 export function resolveImageUrl(fileName: string, vaultPath?: string, dataDir?: string): string {
-  if (/^(https?:|data:|blob:)/i.test(fileName)) {
+  if (/^(https?:|data:|blob:|asset:)/i.test(fileName)) {
     return fileName
   }
 
@@ -43,15 +51,19 @@ export function resolveImageUrl(fileName: string, vaultPath?: string, dataDir?: 
     return fileName
   }
 
-  const cleanName = fileName.replace(/^\.?\/+/, '').replace(/^assets\/+/, '')
-  const baseDir = (dataDir || `${vaultPath}/.kensidian`).replace(/\\/g, '/').replace(/\/+$/, '')
-  const fullPath = `${baseDir}/assets/${cleanName}`
+  const clean = fileName.replace(/\\/g, '/').replace(/^\.\//, '')
+  const normalizedVault = vaultPath.replace(/\\/g, '/').replace(/\/+$/, '')
+  const baseDir = (dataDir || `${normalizedVault}/.kensidian`).replace(/\\/g, '/').replace(/\/+$/, '')
 
-  try {
-    return convertFileSrc(fullPath)
-  } catch {
-    return fileName
+  if (clean.startsWith('assets/')) {
+    return safeConvertFileSrc(`${baseDir}/${clean}`, fileName)
   }
+
+  if (clean.includes('/')) {
+    return safeConvertFileSrc(`${normalizedVault}/${clean.replace(/^\/+/, '')}`, fileName)
+  }
+
+  return safeConvertFileSrc(`${baseDir}/assets/${clean}`, fileName)
 }
 
 export function resolveHtmlImageUrl(src: string, vaultPath?: string, dataDir?: string): string {

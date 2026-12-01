@@ -1,4 +1,3 @@
-import { cleanMarkdownInline } from './projectChecklist'
 import { currentLocale } from '@/lib/i18n'
 
 export interface DevlogSession {
@@ -14,9 +13,84 @@ export interface DevlogFile {
   sessions: DevlogSession[]
 }
 
+export interface DevlogSegment {
+  text: string
+  isCode: boolean
+}
+
 function cleanLine(raw: string): string {
-  const withoutBullet = raw.trim().replace(/^-\s+/, '')
-  return cleanMarkdownInline(withoutBullet)
+  return raw
+    .trim()
+    .replace(/^[-*]\s+/, '')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*([^*]+)\*/g, '$1')
+    .replace(/~~([^~]+)~~/g, '$1')
+    .trim()
+}
+
+function splitBySemicolon(line: string): string[] {
+  const parts: string[] = []
+  let depth = 0
+  let start = 0
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i]
+    if (ch === '(') depth++
+    else if (ch === ')' && depth > 0) depth--
+    else if (ch === ';' && depth === 0) {
+      const part = line.slice(start, i).trim()
+      if (part) parts.push(part)
+      start = i + 1
+    }
+  }
+  const tail = line.slice(start).trim()
+  if (tail) parts.push(tail)
+  return parts
+}
+
+function capitalizeFirst(text: string): string {
+  if (!text) return text
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+export function splitDevlogItems(content: string): string[] {
+  return content
+    .split('\n')
+    .flatMap((line) => splitBySemicolon(line))
+    .map((item) => capitalizeFirst(item.trim()))
+    .filter(Boolean)
+}
+
+const LONG_PAREN_RE = /\(([^()]{35,})\)/g
+
+export function hasLongDetail(line: string): boolean {
+  LONG_PAREN_RE.lastIndex = 0
+  return LONG_PAREN_RE.test(line)
+}
+
+export function collapseLongDetails(line: string): string {
+  return line.replace(LONG_PAREN_RE, '').replace(/\s{2,}/g, ' ').trim()
+}
+
+const CODE_TOKEN_RE = /(`[^`]+`|\b[\w.-]+\.(?:md|ts|tsx|js|jsx|vue|rs|json|toml|css|html|yml|yaml)\b|\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b)/g
+
+export function tokenizeDevlogLine(line: string): DevlogSegment[] {
+  const segments: DevlogSegment[] = []
+  let lastIndex = 0
+  for (const match of line.matchAll(CODE_TOKEN_RE)) {
+    const idx = match.index ?? 0
+    if (idx > lastIndex) {
+      segments.push({ text: line.slice(lastIndex, idx), isCode: false })
+    }
+    const raw = match[0]
+    const text = raw.startsWith('`') && raw.endsWith('`') ? raw.slice(1, -1) : raw
+    segments.push({ text, isCode: true })
+    lastIndex = idx + raw.length
+  }
+  if (lastIndex < line.length) {
+    segments.push({ text: line.slice(lastIndex), isCode: false })
+  }
+  return segments
 }
 
 export function getTodayString(): string {
@@ -32,32 +106,47 @@ export function getTimeString(): string {
   return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
 }
 
+function buildDevlogPromptEn(date: string, time: string, branch: string): string {
+  return [
+    `Log a summary of this coding session to \`devlog/${date}.md\`.`,
+    `1. Create \`devlog/\` if missing. If \`devlog/${date}.md\` does not exist, create it with \`# Devlog — ${date}\`; otherwise append at the bottom without removing previous entries.`,
+    `2. Gather verified facts from this conversation, \`git status\` / \`git diff\` (if Git is used), and \`CHANGELOG.md\` (if present). Do not invent changes.`,
+    `3. For \`Selesai\`, write 2–5 concise outcome-focused bullet points (one item per line; avoid long parenthetical file lists or semicolon-separated paragraphs).`,
+    `4. For \`Langkah berikutnya\`, pick one concrete open \`- [ ]\` item from \`ROADMAP.md\` / \`TODO.md\` / \`BUG.md\` if present, or an unverified/uncommitted follow-up from this session. Omit the line if everything is complete.`,
+    `5. Use local time (${time}) and follow this exact format:`,
+    ``,
+    `### Sesi ${time} (Branch: \`${branch}\`)`,
+    `- **Selesai:**`,
+    `  - <concise point 1>`,
+    `  - <concise point 2>`,
+    `- **Langkah berikutnya:** <concrete next target, omit if none>`,
+  ].join('\n')
+}
+
+function buildDevlogPromptId(date: string, time: string, branch: string): string {
+  return [
+    `Catat ringkasan sesi koding ini ke file \`devlog/${date}.md\`.`,
+    `1. Buat folder \`devlog/\` jika belum ada. Jika \`devlog/${date}.md\` belum ada, buat dengan judul \`# Devlog — ${date}\`; jika sudah ada, tambahkan di paling bawah tanpa menghapus sesi sebelumnya.`,
+    `2. Ambil fakta perubahan dari percakapan ini, \`git status\` / \`git diff\` (jika proyek memakai Git), dan \`CHANGELOG.md\` (jika ada). Jangan mengarang perubahan.`,
+    `3. Untuk \`Selesai\`, tulis 2–5 poin singkat berbasis hasil (satu poin per baris; hindari daftar nama file panjang dalam kurung atau paragraf dipisah titik koma).`,
+    `4. Untuk \`Langkah berikutnya\`, ambil 1 target \`- [ ]\` yang relevan dari \`ROADMAP.md\` / \`TODO.md\` / \`BUG.md\` jika ada, atau tindak lanjut nyata yang belum diuji/di-commit. Lewati baris ini jika sesi sudah tuntas.`,
+    `5. Gunakan jam lokal (${time}) dan ikuti format persis berikut:`,
+    ``,
+    `### Sesi ${time} (Branch: \`${branch}\`)`,
+    `- **Selesai:**`,
+    `  - <poin singkat 1>`,
+    `  - <poin singkat 2>`,
+    `- **Langkah berikutnya:** <target konkret berikutnya, hapus baris ini jika tidak ada>`,
+  ].join('\n')
+}
+
 export function buildDevlogAgentPrompt(branch: string): string {
   const date = getTodayString()
   const time = getTimeString()
   const activeBranch = branch || 'main'
-  if (currentLocale.value === 'en') {
-    return [
-      `Log a summary of this coding session to \`devlog/${date}.md\`.`,
-      `1. If the \`devlog/\` folder does not exist, create it first.`,
-      `2. If \`devlog/${date}.md\` does not exist, create it with the title \`# Devlog — ${date}\`. If it exists, append the new entry at the bottom without removing previous sessions.`,
-      `3. Use the current local time (${time}) and keep the exact entry format below:`,
-      ``,
-      `### Sesi ${time} (Branch: \`${activeBranch}\`)`,
-      `- **Selesai:** <concise summary of what was completed in this session>`,
-      `- **Langkah berikutnya:** <concrete next target for the following session, optional>`,
-    ].join('\n')
-  }
-  return [
-    `Catat ringkasan sesi koding ini ke file \`devlog/${date}.md\`.`,
-    `1. Jika folder \`devlog/\` belum ada, buat folder tersebut terlebih dahulu.`,
-    `2. Jika file \`devlog/${date}.md\` belum ada, buat dengan judul \`# Devlog — ${date}\`. Jika sudah ada, tambahkan entri baru di bagian paling bawah tanpa menghapus sesi sebelumnya.`,
-    `3. Gunakan jam sistem lokal saat ini (${time}) dan format persis seperti berikut:`,
-    ``,
-    `### Sesi ${time} (Branch: \`${activeBranch}\`)`,
-    `- **Selesai:** <ringkasan singkat apa yang dikerjakan pada sesi ini>`,
-    `- **Langkah berikutnya:** <target konkret untuk sesi berikutnya, opsional>`,
-  ].join('\n')
+  return currentLocale.value === 'en'
+    ? buildDevlogPromptEn(date, time, activeBranch)
+    : buildDevlogPromptId(date, time, activeBranch)
 }
 
 export function parseDevlogContent(content: string): DevlogSession[] {

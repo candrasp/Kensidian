@@ -118,7 +118,7 @@ function formatDate(dateStr: string): string {
 <template>
   <div class="fixed inset-0 z-150 flex items-center justify-center bg-black/60 backdrop-blur-xs select-none p-4 animate-in fade-in duration-100">
     <div
-      class="relative flex flex-col w-full max-w-xl h-[520px] rounded-lg border border-line bg-panel shadow-modal overflow-hidden text-fg"
+      class="relative flex flex-col w-full max-w-xl h-[520px] rounded-sm border border-line bg-panel shadow-modal overflow-hidden text-fg"
       @click.stop
     >
       <!-- Header -->

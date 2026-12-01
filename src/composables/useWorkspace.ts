@@ -1,6 +1,6 @@
 import { watch } from 'vue'
 import { useUiStore } from '@/stores/ui'
-import { useTabsStore } from '@/stores/tabs'
+import { useTabsStore, MAX_TABS } from '@/stores/tabs'
 import { useVaultStore } from '@/stores/vault'
 import { ipc } from '@/lib/ipc'
 import type { Workspace, TabState } from '@/lib/ipc/types'
@@ -25,8 +25,17 @@ function sanitizeTabs(rawTabs: Workspace['tabs'], activeTabId: string | null, va
   }
 
   if (filtered.length === 0) return null
-  const activeId = filtered.some((t) => t.id === activeTabId) ? activeTabId! : filtered[0].id
-  return { tabs: filtered, activeId }
+  let capped = filtered
+  if (filtered.length > MAX_TABS) {
+    const keepIds = new Set(filtered.filter((t) => t.pinned || t.id === activeTabId).map((t) => t.id))
+    for (const t of filtered) {
+      if (keepIds.size >= MAX_TABS) break
+      keepIds.add(t.id)
+    }
+    capped = filtered.filter((t) => keepIds.has(t.id)).slice(0, MAX_TABS)
+  }
+  const activeId = capped.some((t) => t.id === activeTabId) ? activeTabId! : capped[0].id
+  return { tabs: capped, activeId }
 }
 
 function applyUiState(ws: Workspace, ui: ReturnType<typeof useUiStore>) {
@@ -66,17 +75,20 @@ export function useWorkspace() {
   const vaultStore = useVaultStore()
   let saveTimer: ReturnType<typeof setTimeout> | null = null
   let isLoading = false
+  let loadToken = 0
 
   async function loadWorkspace() {
     if (!vaultStore.current) return
+    const token = ++loadToken
     cancelPendingSave()
     isLoading = true
     tabsStore.resetTabs()
     try {
       const ws = await ipc.workspaceLoad()
-      if (!ws) return
+      if (!ws || token !== loadToken) return
       applyUiState(ws, uiStore)
       await restoreTabsState(ws.tabs, ws.activeTabId, tabsStore)
+      if (token !== loadToken) return
       vaultStore.sortOrder = ws.sortOrder ?? 'name-asc'
       vaultStore.autoReveal = ws.autoReveal ?? true
       vaultStore.expanded = new Set(ws.expandedFolders ?? [])
@@ -85,7 +97,7 @@ export function useWorkspace() {
       // Abaikan jika workspace belum ada atau korup
     } finally {
       setTimeout(() => {
-        isLoading = false
+        if (token === loadToken) isLoading = false
       }, 100)
     }
   }

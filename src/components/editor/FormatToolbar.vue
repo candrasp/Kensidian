@@ -14,12 +14,15 @@ import {
   insertLink, insertCodeBlock, insertTable, insertHorizontalRule, insertImageFromDisk,
 } from '@/lib/editor/commands'
 import { toggleTask, setTaskStatus, TASK_STATUSES, HEADINGS } from '@/lib/editor/checkboxWidget'
+import { insertCallout } from '@/lib/editor/calloutPreview'
+import { CALLOUT_PRESETS, getCalloutMeta } from '@/lib/markdown/callout'
 import { t } from '@/lib/i18n/id'
 import { modKey, fmt } from '@/lib/platform'
 
 const props = defineProps<{ view: EditorView | null }>()
 const isHeadingOpen = ref(false)
 const isTaskOpen = ref(false)
+const isCalloutOpen = ref(false)
 const itemClass = 'rounded-sm px-2.5 py-1.5 hover:bg-hover cursor-pointer outline-none select-none flex items-center justify-between text-xs text-fg'
 
 const run = (cmd: (v: EditorView) => void) => { if (props.view) cmd(props.view) }
@@ -36,6 +39,14 @@ const handleTask = (c: string, e?: Event) => {
   isTaskOpen.value = false
   run((v) => {
     setTaskStatus(v, c)
+    setTimeout(() => v.focus(), 15)
+  })
+}
+const handleCallout = (type: string, e?: Event) => {
+  if (e) e.preventDefault()
+  isCalloutOpen.value = false
+  run((v) => {
+    insertCallout(v, type)
     setTimeout(() => v.focus(), 15)
   })
 }
@@ -81,7 +92,23 @@ const handleTask = (c: string, e?: Event) => {
     <div class="h-4 w-px bg-line/80 mx-1" />
 
     <div class="flex items-center gap-0.5">
-      <IconButton :icon="Quote" :label="t.fmtQuote" :disabled="!view" @click="run((v) => toggleLinePrefix(v, '> '))" />
+      <div class="flex items-center">
+        <IconButton :icon="Quote" :label="t.fmtQuote" :disabled="!view" @click="run((v) => toggleLinePrefix(v, '> '))" />
+        <DropdownMenuRoot v-model:open="isCalloutOpen">
+          <DropdownMenuTrigger as-child>
+            <button type="button" :disabled="!view" class="h-7 w-3.5 -ml-1.5 rounded-sm flex items-center justify-center text-fg-muted hover:bg-hover hover:text-fg disabled:opacity-40 cursor-pointer outline-none" :title="t.fmtCallout">
+              <ChevronDown class="h-2.5 w-2.5 opacity-60" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuPortal>
+            <DropdownMenuContent class="z-110 min-w-40 rounded-sm border border-line bg-panel-alt p-1 text-xs text-fg shadow-menu">
+              <DropdownMenuItem v-for="type in CALLOUT_PRESETS" :key="type" :class="itemClass" @select="handleCallout(type, $event)">
+                <span class="flex items-center gap-2"><span class="h-2 w-2 rounded-full shrink-0" :style="{ backgroundColor: `rgb(${getCalloutMeta(type).color})` }" /><span>{{ getCalloutMeta(type).label }}</span></span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenuPortal>
+        </DropdownMenuRoot>
+      </div>
       <IconButton :icon="List" :label="t.fmtBulletList" :disabled="!view" @click="run((v) => toggleLinePrefix(v, '- '))" />
       <IconButton :icon="ListOrdered" :label="t.fmtOrderedList" :disabled="!view" @click="run(toggleOrderedList)" />
 

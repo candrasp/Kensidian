@@ -27,7 +27,7 @@ const filteredLucide = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
   const keys = Object.keys(LUCIDE_ICONS)
   const matched = !q ? keys : keys.filter((k) => k.toLowerCase().includes(q))
-  return matched.slice(0, 160) // Batasi agar render tetap secepat kilat
+  return matched.slice(0, 260)
 })
 
 const filteredBrands = computed(() => {
@@ -64,8 +64,8 @@ function handleApply() {
 </script>
 
 <template>
-  <div v-if="open" class="fixed inset-0 z-120 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-    <div class="flex flex-col w-full max-w-xl h-[540px] rounded-lg border border-line bg-panel-alt shadow-2xl overflow-hidden text-xs text-fg">
+  <div v-if="open" class="fixed inset-0 z-120 flex items-center justify-center bg-scrim backdrop-blur-xs p-4" @click.self="emit('close')">
+    <div class="flex flex-col w-full max-w-xl h-[540px] max-h-[85vh] rounded-sm border border-line bg-panel-alt shadow-modal overflow-hidden text-xs text-fg">
       <!-- Header -->
       <div class="flex items-center justify-between px-4 py-3 border-b border-line bg-panel">
         <div class="flex items-center gap-2">
@@ -73,7 +73,7 @@ function handleApply() {
           <span class="text-fg-faint">•</span>
           <span class="text-fg-muted truncate max-w-xs font-mono text-[11px]">{{ path }}</span>
         </div>
-        <button type="button" class="h-6 w-6 rounded flex items-center justify-center text-fg-muted hover:bg-hover hover:text-fg cursor-pointer transition-colors" @click="emit('close')">
+        <button type="button" class="h-6 w-6 rounded-sm flex items-center justify-center text-fg-muted hover:bg-hover hover:text-fg cursor-pointer transition-colors" @click="emit('close')">
           <X class="h-4 w-4" />
         </button>
       </div>
@@ -81,9 +81,9 @@ function handleApply() {
       <!-- Controls: Color & Search -->
       <div class="p-4 border-b border-line bg-panel/40 flex flex-col gap-3">
         <!-- Palette Bar -->
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] font-semibold text-fg-muted uppercase tracking-wider">{{ t.accentColor }}</span>
-          <div class="flex items-center gap-1.5">
+        <div class="flex items-center justify-between gap-3">
+          <span class="text-[11px] font-semibold text-fg-muted uppercase tracking-wider shrink-0">{{ t.accentColor }}</span>
+          <div class="flex flex-wrap items-center justify-end gap-1.5">
             <button
               v-for="c in COLOR_OPTIONS"
               :key="c.name"
@@ -106,27 +106,27 @@ function handleApply() {
               v-model="searchQuery"
               type="text"
               :placeholder="t.searchIconPlaceholder"
-              class="w-full bg-panel border border-line rounded px-8 py-1.5 text-xs text-fg outline-none focus:border-accent transition-colors"
+              class="w-full bg-panel border border-line rounded-sm px-8 py-1.5 text-xs text-fg outline-none focus:border-accent transition-colors"
             />
           </div>
-          <div class="flex rounded border border-line bg-panel p-0.5">
+          <div class="flex rounded-sm border border-line bg-panel p-0.5">
             <button
               type="button"
-              :class="['px-2.5 py-1 rounded text-xs transition-colors cursor-pointer', activeTab === 'all' ? 'bg-hover text-fg font-medium' : 'text-fg-muted hover:text-fg']"
+              :class="['px-2.5 py-1 rounded-sm text-xs transition-colors cursor-pointer', activeTab === 'all' ? 'bg-hover text-fg font-medium' : 'text-fg-muted hover:text-fg']"
               @click="activeTab = 'all'"
             >
               {{ t.iconTabAll }}
             </button>
             <button
               type="button"
-              :class="['px-2.5 py-1 rounded text-xs transition-colors cursor-pointer', activeTab === 'lucide' ? 'bg-hover text-fg font-medium' : 'text-fg-muted hover:text-fg']"
+              :class="['px-2.5 py-1 rounded-sm text-xs transition-colors cursor-pointer', activeTab === 'lucide' ? 'bg-hover text-fg font-medium' : 'text-fg-muted hover:text-fg']"
               @click="activeTab = 'lucide'"
             >
               {{ t.iconTabLucide }}
             </button>
             <button
               type="button"
-              :class="['px-2.5 py-1 rounded text-xs transition-colors cursor-pointer', activeTab === 'brands' ? 'bg-hover text-fg font-medium' : 'text-fg-muted hover:text-fg']"
+              :class="['px-2.5 py-1 rounded-sm text-xs transition-colors cursor-pointer', activeTab === 'brands' ? 'bg-hover text-fg font-medium' : 'text-fg-muted hover:text-fg']"
               @click="activeTab = 'brands'"
             >
               {{ t.iconTabBrands }}
@@ -144,7 +144,7 @@ function handleApply() {
             :key="'lucide-' + name"
             type="button"
             :class="[
-              'h-11 w-11 rounded-md flex flex-col items-center justify-center cursor-pointer transition-colors border',
+              'h-11 w-11 rounded-sm flex flex-col items-center justify-center cursor-pointer transition-colors border',
               selectedIcon?.set === 'lucide' && selectedIcon.name === name
                 ? 'bg-accent/20 border-accent ring-1 ring-accent'
                 : 'border-transparent text-fg-muted hover:bg-hover hover:text-fg',
@@ -164,7 +164,7 @@ function handleApply() {
             :key="'fa-' + name"
             type="button"
             :class="[
-              'h-11 w-11 rounded-md flex flex-col items-center justify-center cursor-pointer transition-colors border',
+              'h-11 w-11 rounded-sm flex flex-col items-center justify-center cursor-pointer transition-colors border',
               selectedIcon?.set === 'fa-brands' && selectedIcon.name === name
                 ? 'bg-accent/20 border-accent ring-1 ring-accent'
                 : 'border-transparent text-fg-muted hover:bg-hover hover:text-fg',
@@ -182,17 +182,17 @@ function handleApply() {
       <div class="flex items-center justify-between px-4 py-3 border-t border-line bg-panel">
         <button
           type="button"
-          class="flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs text-danger hover:bg-danger/10 transition-colors cursor-pointer"
+          class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm text-xs text-danger hover:bg-danger/10 transition-colors cursor-pointer"
           @click="handleReset"
         >
           <RotateCcw class="h-3.5 w-3.5" />
           {{ t.resetDefault }}
         </button>
         <div class="flex items-center gap-2">
-          <button type="button" class="px-3.5 py-1.5 rounded text-xs text-fg-muted hover:bg-hover hover:text-fg transition-colors cursor-pointer" @click="emit('close')">
+          <button type="button" class="px-3.5 py-1.5 rounded-sm text-xs text-fg-muted hover:bg-hover hover:text-fg transition-colors cursor-pointer" @click="emit('close')">
             {{ t.cancel }}
           </button>
-          <button type="button" class="px-4 py-1.5 rounded bg-accent text-xs font-medium text-white hover:bg-accent/90 transition-colors cursor-pointer" @click="handleApply">
+          <button type="button" class="px-4 py-1.5 rounded-sm bg-accent text-xs font-medium text-accent-fg hover:bg-accent-hover transition-colors cursor-pointer" @click="handleApply">
             {{ t.apply }}
           </button>
         </div>

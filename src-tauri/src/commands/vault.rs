@@ -247,6 +247,8 @@ pub async fn vault_open(
                 let dominated_by_tmp = event.paths.iter().any(|p| {
                     let clean = strip_unc_prefix(p);
                     clean.contains(".kensidian")
+                        || p.components()
+                            .any(|c| matches!(c.as_os_str().to_str(), Some("node_modules" | "target")))
                         || p.file_name()
                             .map(|n| n.to_string_lossy().starts_with('.'))
                             .unwrap_or(false)

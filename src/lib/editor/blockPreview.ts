@@ -8,12 +8,11 @@ import {
 } from '@codemirror/state'
 import { syntaxTree, ensureSyntaxTree } from '@codemirror/language'
 import type { SyntaxNode } from '@lezer/common'
-import { renderMarkdown } from '@/lib/markdown/render'
+import { renderMarkdown, detectLanguage, resolveHljsLanguage } from '@/lib/markdown/render'
 import { useToastStore } from '@/stores/toast'
 import { useVaultStore } from '@/stores/vault'
 import { useTabsStore } from '@/stores/tabs'
 import { showPopover, hidePopover } from './colorSwatch'
-import { detectLanguage } from '@/lib/markdown/render'
 import hljs from 'highlight.js'
 import DOMPurify from 'dompurify'
 import { t } from '@/lib/i18n/id'
@@ -100,7 +99,7 @@ class CodeHeadWidget extends WidgetType {
     )
   }
   get estimatedHeight() {
-    return 32
+    return 36
   }
   toDOM(view: EditorView) {
     const cls = this.depth > 0 ? `cm-lp-codehead cm-lp-indent-${this.depth}` : 'cm-lp-codehead'
@@ -145,12 +144,14 @@ class CodeFootWidget extends WidgetType {
 
 // ---- Cache tinggi aktual untuk mencegah layout shift / lompatan scroll ----
 const heightCache = new Map<string, number>()
-function remember(key: string, node: HTMLElement) {
+function remember(key: string, node: HTMLElement, view?: EditorView) {
   requestAnimationFrame(() => {
     const h = node.offsetHeight
     if (h > 0) {
       if (heightCache.size > 300) heightCache.clear()
+      const prev = heightCache.get(key)
       heightCache.set(key, h)
+      if (prev !== h) view?.requestMeasure()
     }
   })
 }
@@ -221,7 +222,7 @@ class SvgPreviewWidget extends WidgetType {
     })
 
     block.append(head, pane)
-    remember(this.code, block)
+    remember(this.code, block, view)
     return block
   }
   ignoreEvent() {
@@ -235,8 +236,6 @@ class TableWidget extends WidgetType {
     readonly source: string,
     readonly clickable: boolean,
     readonly depth = 0,
-    readonly from = 0,
-    readonly to = 0,
   ) {
     super()
   }
@@ -244,9 +243,7 @@ class TableWidget extends WidgetType {
     return (
       o.source === this.source &&
       o.clickable === this.clickable &&
-      o.depth === this.depth &&
-      o.from === this.from &&
-      o.to === this.to
+      o.depth === this.depth
     )
   }
   get estimatedHeight() {
@@ -258,11 +255,36 @@ class TableWidget extends WidgetType {
     const vault = useVaultStore().current
     wrap.innerHTML = renderMarkdown(this.source, vault?.path, vault?.dataDir).html
 
+    const resolveTableRange = () => {
+      try {
+        const pos = view.posAtDOM(wrap)
+        const tree = syntaxTree(view.state)
+        for (let n: SyntaxNode | null = tree.resolveInner(pos, 1); n; n = n.parent) {
+          if (n.name === 'Table') return { from: n.from, to: n.to }
+        }
+        let found: { from: number; to: number } | null = null
+        tree.iterate({
+          from: pos,
+          to: Math.min(pos + 1, view.state.doc.length),
+          enter: (ref) => {
+            if (ref.name === 'Table') {
+              found = { from: ref.from, to: ref.to }
+              return false
+            }
+          },
+        })
+        if (found) return found
+        return { from: pos, to: pos + this.source.length }
+      } catch {
+        return { from: 0, to: 0 }
+      }
+    }
+
     const tableEl = wrap.querySelector('table')
     if (tableEl && this.clickable) {
       const parsed = parseMarkdownTable(this.source)
       if (parsed) {
-        attachTableEditor(tableEl, view, () => ({ from: this.from, to: this.to }), parsed)
+        attachTableEditor(tableEl, view, resolveTableRange, parsed)
       }
     }
 
@@ -291,11 +313,13 @@ class TableWidget extends WidgetType {
         return
       }
       if (target.closest('a')) return
+      ev.preventDefault()
     })
     wrap.addEventListener('click', (ev) => {
       const link = (ev.target as HTMLElement).closest('a') as HTMLAnchorElement | null
       if (!link) return
       ev.preventDefault()
+      if (this.clickable && !(ev.ctrlKey || ev.metaKey)) return
       if (link.classList.contains('internal-link')) {
         const href = link.dataset.href
         if (href) useTabsStore().openPath(href.endsWith('.md') ? href : `${href}.md`)
@@ -305,7 +329,7 @@ class TableWidget extends WidgetType {
           .catch(() => window.open(link.href, '_blank'))
       }
     })
-    remember(this.source, wrap)
+    remember(this.source, wrap, view)
     return wrap
   }
   ignoreEvent() {
@@ -323,24 +347,27 @@ function hlMarks(code: string, lang: string): HlMark[] {
   if (hit) return hit
   const marks: HlMark[] = []
   try {
-    if (hljs.getLanguage(lang)) {
-      const res = hljs.highlight(code, { language: lang, ignoreIllegals: true })
-      const re = /<span class="hljs-([^"]+)">([^<]+)<\/span>/g
-      let m: RegExpExecArray | null
+    const hlLang = resolveHljsLanguage(lang)
+    if (hlLang) {
+      const res = hljs.highlight(code, { language: hlLang, ignoreIllegals: true })
+      const tpl = document.createElement('template')
+      tpl.innerHTML = res.value
       let cursor = 0
-      while ((m = re.exec(res.value)) !== null) {
-        const raw = m[2]
-          .replace(/&amp;/g, '&')
-          .replace(/&lt;/g, '<')
-          .replace(/&gt;/g, '>')
-          .replace(/&quot;/g, '"')
-          .replace(/&#39;/g, "'")
-        const i = code.indexOf(raw, cursor)
-        if (i !== -1) {
-          marks.push({ from: i, to: i + raw.length, cls: `hljs-${m[1]}` })
-          cursor = i + raw.length
+      const walk = (node: Node, activeCls: string) => {
+        if (node.nodeType === Node.TEXT_NODE) {
+          const text = node.textContent ?? ''
+          if (text.length > 0 && activeCls) {
+            marks.push({ from: cursor, to: cursor + text.length, cls: activeCls })
+          }
+          cursor += text.length
+          return
+        }
+        if (node instanceof HTMLElement) {
+          const cls = node.className || activeCls
+          for (const child of node.childNodes) walk(child, cls)
         }
       }
+      for (const child of tpl.content.childNodes) walk(child, '')
     }
   } catch {}
   if (hlCache.size > 200) hlCache.clear()
@@ -388,7 +415,7 @@ function build(state: EditorState, opts: Opts): DecorationSet {
   const sel = state.selection.ranges
   const opens = state.field(previewOpen)
   const touches = (from: number, to: number) =>
-    opts.revealOnCursor && sel.some((r) => r.from <= to && r.to >= from)
+    opts.revealOnCursor && sel.some((r) => r.from < to && r.to > from)
 
   const FULL_PARSE_LIMIT = 500_000
   const tree =
@@ -433,8 +460,9 @@ function build(state: EditorState, opts: Opts): DecorationSet {
           out.push(Decoration.line({ class: `cm-lp-codeblock${indentCls}` }).range(state.doc.line(n).from))
         }
 
-        // Jika user tidak menulis nama bahasa, warnai menggunakan auto-detection highlight.js
-        if (!rawLang && lang && bodyFrom <= bodyTo) {
+        // Warnai dengan highlight.js bila belum ditangani oleh parser Lezer (atau tanpa nama bahasa)
+        const hasLezer = !!ref.node.getChild('CodeText')?.firstChild
+        if (!hasLezer && lang && bodyFrom <= bodyTo) {
           const blockStart = state.doc.line(bodyFrom).from
           for (const m of hlMarks(code, lang)) {
             out.push(
@@ -478,8 +506,6 @@ function build(state: EditorState, opts: Opts): DecorationSet {
                 state.sliceDoc(ref.from, ref.to),
                 opts.revealOnCursor,
                 depth,
-                ref.from,
-                ref.to,
               ),
               block: true,
             }).range(ref.from, ref.to),
@@ -508,17 +534,31 @@ export function blockPreview(opts: Opts): Extension {
     provide: (f) => EditorView.decorations.from(f),
   })
 
-  // ViewPlugin terpisah: dorong parse untuk visibleRanges saja.
+  // ViewPlugin terpisah: dorong parse inkremental untuk visibleRanges + buffer tanpa memblokir UI.
   // Ketika parse selesai, syntaxTree berubah → StateField rebuild otomatis.
   const watcher = ViewPlugin.fromClass(
     class {
+      rafId: number | null = null
+      constructor(readonly view: EditorView) {
+        this.scheduleParse()
+      }
       update(u: ViewUpdate) {
-        if (!u.viewportChanged && !u.docChanged) return
-        const { state } = u.view
-        const to = u.view.visibleRanges.reduce((m, r) => Math.max(m, r.to), 0)
-        // ensureSyntaxTree dengan timeout kecil (non-blocking); efek sampingnya
-        // memantik parse inkremental, lalu meng-update StateField via treeChanged.
-        ensureSyntaxTree(state, to, 30)
+        if (u.viewportChanged || u.docChanged) this.scheduleParse()
+      }
+      scheduleParse() {
+        if (this.rafId !== null) return
+        const step = () => {
+          this.rafId = null
+          const to = this.view.visibleRanges.reduce((m, r) => Math.max(m, r.to), 0)
+          const target = Math.min(this.view.state.doc.length, to + 2000)
+          if (target > 0 && !ensureSyntaxTree(this.view.state, target, 30)) {
+            this.rafId = requestAnimationFrame(step)
+          }
+        }
+        this.rafId = requestAnimationFrame(step)
+      }
+      destroy() {
+        if (this.rafId !== null) cancelAnimationFrame(this.rafId)
       }
     },
   )

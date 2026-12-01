@@ -45,13 +45,13 @@
   --syn-meta:     #5c6370;
 
   --icon-red:     #bf616a;
-  --icon-orange:  #ebcb8b;
+  --icon-orange:  #d08770;
   --icon-yellow:  #ebcb8b;
   --icon-green:   #a3be8c;
   --icon-teal:    #88c0d0;
   --icon-blue:    #81a1c1;
   --icon-purple:  #b48ead;
-  --icon-pink:    #b48ead;
+  --icon-pink:    #d97ca9;
   --icon-gray:    #9aa2b2;
 }
 
@@ -69,8 +69,8 @@
   --line-strong:   #c4ccd8;
   --fg:            #2c323b;
   --fg-muted:      #5a6270;
-  --fg-faint:      #8a93a2;
-  --strong:        #9f1239;
+  --fg-faint:      #697282;
+  --strong:        #181c22;
   --accent:        #5b52b6;
   --accent-hover:  #4a42a0;
   --accent-soft:   rgba(91, 82, 182, 0.11);
@@ -121,7 +121,7 @@
   --line-strong:   #bfc8d8;
   --fg:            #2e3440;
   --fg-muted:      #4c566a;
-  --fg-faint:      #7b8496;
+  --fg-faint:      #616b7d;
   --accent:        #5e81ac;
   --accent-hover:  #4c6f99;
   --accent-soft:   rgba(94, 129, 172, 0.13);
@@ -152,7 +152,7 @@
   --accent:        #2e9e73;
   --accent-hover:  #258560;
   --accent-soft:   rgba(46, 158, 115, 0.16);
-  --accent-fg:     #f3f4f6;
+  --accent-fg:     #ffffff;
   --h1: #61afef;
   --h2: #c678dd;
   --h3: #d19a66;
@@ -172,7 +172,7 @@
   --line-strong:   #c0c6d0;
   --fg:            #383a42;
   --fg-muted:      #5c606c;
-  --fg-faint:      #8c919e;
+  --fg-faint:      #666c78;
   --accent:        #258560;
   --accent-hover:  #1e6e4f;
   --accent-soft:   rgba(37, 133, 96, 0.12);
@@ -223,7 +223,7 @@
   --line-strong:   #c6c6cd;
   --fg:            #27272a;
   --fg-muted:      #52525b;
-  --fg-faint:      #85858f;
+  --fg-faint:      #64646e;
   --accent:        #6d28d9;
   --accent-hover:  #5b21b6;
   --accent-soft:   rgba(109, 40, 217, 0.11);
@@ -274,7 +274,7 @@
   --line-strong:   #b4bacb;
   --fg:            #343b58;
   --fg-muted:      #565f89;
-  --fg-faint:      #838bb0;
+  --fg-faint:      #61688a;
   --accent:        #2e7de9;
   --accent-hover:  #2167c9;
   --accent-soft:   rgba(46, 125, 233, 0.12);
@@ -325,7 +325,7 @@
   --line-strong:   #bcc0cc;
   --fg:            #4c4f69;
   --fg-muted:      #6c6f85;
-  --fg-faint:      #8c8fa1;
+  --fg-faint:      #66697a;
   --accent:        #179299;
   --accent-hover:  #12797f;
   --accent-soft:   rgba(23, 146, 153, 0.12);
@@ -376,8 +376,8 @@
   --line-strong:   #c4b9a4;
   --fg:            #3c342b;
   --fg-muted:      #665b4e;
-  --fg-faint:      #918576;
-  --strong:        #8c2d19;
+  --fg-faint:      #6b6054;
+  --strong:        #241e18;
   --accent:        #a66a22;
   --accent-hover:  #8c5718;
   --accent-soft:   rgba(166, 106, 34, 0.13);

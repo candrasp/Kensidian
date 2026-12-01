@@ -128,7 +128,7 @@ async function handleSaveDevlog() {
     class="fixed inset-0 z-110 flex items-center justify-center bg-scrim backdrop-blur-xs select-none p-4"
     @click.self="emit('close')"
   >
-    <div class="flex flex-col w-full max-w-md rounded-lg border border-line bg-panel-alt shadow-modal overflow-hidden animate-in fade-in zoom-in-95 duration-100">
+    <div class="flex flex-col w-full max-w-md rounded-sm border border-line bg-panel-alt shadow-modal overflow-hidden animate-in fade-in zoom-in-95 duration-100">
       <div class="flex items-center justify-between px-4 py-3 border-b border-line bg-panel">
         <div class="flex items-center gap-2">
           <BookOpen class="h-4 w-4 text-accent" :stroke-width="1.75" />

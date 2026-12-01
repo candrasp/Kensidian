@@ -6,13 +6,15 @@ import {
   type DecorationSet,
   type ViewUpdate,
 } from '@codemirror/view'
-import type { EditorState, Extension, Range } from '@codemirror/state'
+import { StateEffect, type EditorState, type Extension, type Range } from '@codemirror/state'
 import { syntaxTree, ensureSyntaxTree } from '@codemirror/language'
 import type { SyntaxNode } from '@lezer/common'
 import { useTabsStore } from '@/stores/tabs'
 import { isImageFile } from '@/lib/markdown/image'
 import { blockPreview } from './blockPreview'
+import { calloutPreview, matchCalloutBlockquote } from './calloutPreview'
 import { colorSwatch } from './colorSwatch'
+import { embedPreview } from './embedWidget'
 import { htmlBlockPreview } from './htmlBlockPreview'
 import { mathPreview } from './mathPreview'
 import { createEntityDecoration, matchInlineFormatting } from './inlineDecorations'
@@ -51,17 +53,28 @@ class HRWidget extends WidgetType {
   toDOM() {
     const hr = document.createElement('div')
     hr.className = 'cm-lp-hr'
+    const line = document.createElement('div')
+    line.className = 'cm-lp-hr-line'
+    hr.appendChild(line)
     return hr
   }
 }
 
-const SKIP_NODES = new Set(['FencedCode', 'CodeBlock', 'HTMLBlock', 'CommentBlock', 'Image'])
+const SKIP_NODES = new Set(['FencedCode', 'CodeBlock', 'HTMLBlock', 'CommentBlock', 'Image', 'Table'])
 const CODE_NODES = new Set(['InlineCode', 'FencedCode', 'CodeBlock', 'CodeText'])
+const INLINE_SKIP_NODES = new Set([...CODE_NODES, 'Table'])
 const WIKILINK_RE = /\[\[([^\]\n|]+)(?:\|([^\]\n]+))?\]\]/g
 
 function inCode(state: EditorState, pos: number): boolean {
   for (let n: SyntaxNode | null = syntaxTree(state).resolveInner(pos, 1); n; n = n.parent) {
     if (CODE_NODES.has(n.name)) return true
+  }
+  return false
+}
+
+function inInlineSkip(state: EditorState, pos: number): boolean {
+  for (let n: SyntaxNode | null = syntaxTree(state).resolveInner(pos, 1); n; n = n.parent) {
+    if (INLINE_SKIP_NODES.has(n.name)) return true
   }
   return false
 }
@@ -76,9 +89,15 @@ function getListDepth(node: SyntaxNode): number {
 
 function build(view: EditorView, opts: { revealOnCursor: boolean }) {
   const { state } = view
-  const out: Range<Decoration>[] = []
+  const marks: Range<Decoration>[] = []
+  const replaces: Range<Decoration>[] = []
   const hiddenRanges: Range<Decoration>[] = []
   const seen = new Set<string>()
+  const out = {
+    push(d: Range<Decoration>) {
+      marks.push(d)
+    },
+  }
 
   // Baris yang disentuh seleksi
   const selectedLines = new Set<number>()
@@ -100,9 +119,23 @@ function build(view: EditorView, opts: { revealOnCursor: boolean }) {
 
   const hide = (from: number, to: number, widget?: WidgetType) => {
     if (from >= to) return
-    const d = Decoration.replace(widget ? { widget } : {})
-    out.push(d.range(from, to))
-    hiddenRanges.push(d.range(from, to))
+    if (widget) {
+      const d = Decoration.replace({ widget }).range(from, to)
+      replaces.push(d)
+      hiddenRanges.push(d)
+      return
+    }
+    let pos = from
+    while (pos < to) {
+      const line = state.doc.lineAt(pos)
+      const end = Math.min(to, line.to)
+      if (pos < end) {
+        const d = Decoration.replace({}).range(pos, end)
+        replaces.push(d)
+        hiddenRanges.push(d)
+      }
+      pos = line.to + 1
+    }
   }
 
   // Pola: mark + isi + mark (emphasis, strong, strikethrough, inline code)
@@ -167,7 +200,7 @@ function build(view: EditorView, opts: { revealOnCursor: boolean }) {
       enter: (ref) => {
         const name = ref.name
         const key = `${name}:${ref.from}:${ref.to}`
-        if (seen.has(key)) return false
+        if (seen.has(key)) return
         seen.add(key)
 
         if (SKIP_NODES.has(name)) return false
@@ -247,8 +280,9 @@ function build(view: EditorView, opts: { revealOnCursor: boolean }) {
           return
         }
 
-        // Blockquote
+        // Blockquote (lewati gaya kutipan biasa bila ini callout Obsidian)
         if (name === 'Blockquote') {
+          if (matchCalloutBlockquote(state, ref.node)) return
           let depth = 0
           for (let p: SyntaxNode | null = ref.node.parent; p; p = p.parent) {
             if (p.name === 'ListItem') {
@@ -310,8 +344,7 @@ function build(view: EditorView, opts: { revealOnCursor: boolean }) {
             if (open.to < close.from) {
               out.push(Decoration.mark({ class: 'cm-lp-link' }).range(open.to, close.from))
             }
-            const sameLine = state.doc.lineAt(close.from).number === state.doc.lineAt(ref.to).number
-            if (sameLine && !revealed(ref.from, ref.to)) {
+            if (!revealed(ref.from, ref.to)) {
               hide(open.from, open.to)
               hide(close.from, ref.to)
             }
@@ -336,15 +369,29 @@ function build(view: EditorView, opts: { revealOnCursor: boolean }) {
         }
       },
     })
+  }
 
-    // Wikilink [[nama]] atau [[nama|alias]] (abaikan bila gambar ![[...]])
-    const text = state.sliceDoc(from, to)
+  // Gabungkan rentang baris penuh agar wikilink & inline formatting tidak diproses ganda saat visibleRanges terpecah
+  const mergedLineRanges: Array<{ from: number; to: number }> = []
+  for (const r of buildRanges) {
+    const lf = state.doc.lineAt(r.from).from
+    const lt = state.doc.lineAt(r.to).to
+    const last = mergedLineRanges[mergedLineRanges.length - 1]
+    if (last && lf <= last.to + 1) {
+      last.to = Math.max(last.to, lt)
+    } else {
+      mergedLineRanges.push({ from: lf, to: lt })
+    }
+  }
+
+  for (const { from: lineFrom, to: lineTo } of mergedLineRanges) {
+    const lineText = state.sliceDoc(lineFrom, lineTo)
     WIKILINK_RE.lastIndex = 0
     let m: RegExpExecArray | null
-    while ((m = WIKILINK_RE.exec(text))) {
-      const start = from + m.index
+    while ((m = WIKILINK_RE.exec(lineText))) {
+      const start = lineFrom + m.index
       const end = start + m[0].length
-      if (inCode(state, start)) continue
+      if (inInlineSkip(state, start)) continue
       // Jika di depannya ada tanda seru '!' (sintaks gambar), lewati
       if (start > 0 && state.sliceDoc(start - 1, start) === '!') continue
       const target = m[1].trim()
@@ -354,7 +401,7 @@ function build(view: EditorView, opts: { revealOnCursor: boolean }) {
       const displayFrom = alias ? start + 2 + target.length + 1 : start + 2
       const displayTo = end - 2
       if (displayFrom < displayTo) {
-        out.push(Decoration.mark({ class: 'cm-lp-wikilink' }).range(displayFrom, displayTo))
+        marks.push(Decoration.mark({ class: 'cm-lp-wikilink' }).range(displayFrom, displayTo))
       }
       if (!revealed(start, end)) {
         hide(start, displayFrom)
@@ -364,47 +411,93 @@ function build(view: EditorView, opts: { revealOnCursor: boolean }) {
 
     // Highlight ==teks== & Tag HTML inline (<kbd>, <sup>, <sub>, <u>, <mark>, <span style="...">)
     matchInlineFormatting(
-      text,
-      from,
+      lineText,
+      lineFrom,
       revealed,
       (mark, hidden) => {
-        out.push(mark)
+        marks.push(mark)
         if (hidden) {
           for (const h of hidden) {
-            out.push(h)
+            replaces.push(h)
             hiddenRanges.push(h)
           }
         }
       },
-      (p) => inCode(state, p)
+      (p) => inInlineSkip(state, p)
     )
   }
 
+  const dedupeReplaces = (list: Range<Decoration>[]) => {
+    list.sort((a, b) => a.from - b.from || b.to - a.to)
+    const kept: Range<Decoration>[] = []
+    let lastTo = -1
+    for (const r of list) {
+      if (r.from < lastTo) continue
+      kept.push(r)
+      lastTo = r.to
+    }
+    return kept
+  }
+
+  const safeReplaces = dedupeReplaces(replaces)
+  const safeHidden = dedupeReplaces(hiddenRanges)
+
   return {
-    decorations: Decoration.set(out, true), // true = urutkan otomatis
-    hidden: Decoration.set(hiddenRanges, true),
+    decorations: Decoration.set([...marks, ...safeReplaces], true),
+    hidden: Decoration.set(safeHidden, true),
   }
 }
+
+const treeReadyEffect = StateEffect.define<null>()
 
 function createPlugin(opts: { revealOnCursor: boolean }) {
   return ViewPlugin.fromClass(
     class {
       decorations: DecorationSet
       hidden: DecorationSet
+      rafId: number | null = null
 
       constructor(view: EditorView) {
         const r = build(view, opts)
         this.decorations = r.decorations
         this.hidden = r.hidden
+        this.scheduleParse(view)
       }
 
       update(u: ViewUpdate) {
         const treeChanged = syntaxTree(u.state) !== syntaxTree(u.startState)
-        if (u.docChanged || u.selectionSet || u.viewportChanged || treeChanged) {
+        const treeReady = u.transactions.some((tr) => tr.effects.some((e) => e.is(treeReadyEffect)))
+        if (u.docChanged || u.selectionSet || u.viewportChanged || treeChanged || treeReady) {
           const r = build(u.view, opts)
           this.decorations = r.decorations
           this.hidden = r.hidden
         }
+        if (u.docChanged || u.viewportChanged) {
+          this.scheduleParse(u.view)
+        }
+      }
+
+      scheduleParse(view: EditorView) {
+        const maxTo = view.visibleRanges.reduce((m, r) => Math.max(m, r.to), 0)
+        const target = Math.min(view.state.doc.length, maxTo + 2000)
+        if (target <= 0 || ensureSyntaxTree(view.state, target, 0)) return
+        if (this.rafId !== null) return
+        const step = () => {
+          this.rafId = null
+          const nextMaxTo = view.visibleRanges.reduce((m, r) => Math.max(m, r.to), 0)
+          const nextTarget = Math.min(view.state.doc.length, nextMaxTo + 2000)
+          if (nextTarget <= 0) return
+          if (ensureSyntaxTree(view.state, nextTarget, 30)) {
+            view.dispatch({ effects: treeReadyEffect.of(null) })
+          } else {
+            this.rafId = requestAnimationFrame(step)
+          }
+        }
+        this.rafId = requestAnimationFrame(step)
+      }
+
+      destroy() {
+        if (this.rafId !== null) cancelAnimationFrame(this.rafId)
       }
     },
     { decorations: (v) => v.decorations },
@@ -481,6 +574,8 @@ export function livePreview(opts: { revealOnCursor: boolean }): Extension {
     EditorView.atomicRanges.of((view) => view.plugin(plugin)?.hidden ?? Decoration.none),
     clickHandlers(!opts.revealOnCursor),
     blockPreview(opts),
+    calloutPreview(opts),
+    embedPreview(opts),
     htmlBlockPreview(opts),
     colorSwatch(),
     mathPreview(opts),

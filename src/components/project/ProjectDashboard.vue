@@ -218,7 +218,14 @@ function scheduleSelectiveRefresh() {
   }, 250)
 }
 
-function handleVaultEvents(events: VaultEvent[]) {
+function handleVaultEvents(events: VaultEvent[] | null | undefined) {
+  if (!Array.isArray(events)) {
+    pendingDevlog = true
+    pendingDocs = true
+    pendingChangelog = true
+    scheduleSelectiveRefresh()
+    return
+  }
   let matched = false
   for (const ev of events) {
     for (const p of [ev.path, ev.from]) {
@@ -237,7 +244,7 @@ onMounted(async () => {
   window.addEventListener('focus', handleWindowFocus)
   if (isTauri) {
     const { listen } = await import('@tauri-apps/api/event')
-    const unlisten = await listen<VaultEvent[]>('vault:changed', (e) => handleVaultEvents(e.payload))
+    const unlisten = await listen<VaultEvent[] | null>('vault:changed', (e) => handleVaultEvents(e.payload))
     if (isDisposed) unlisten()
     else unlistenVault = unlisten
   }
@@ -254,7 +261,7 @@ onUnmounted(() => {
 <template>
   <div class="project-dashboard flex-1 h-full overflow-y-auto bg-app px-8 py-7 flex flex-col gap-6 select-none">
     <!-- Header Proyek -->
-    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-line/70 pb-5 w-full max-w-6xl mx-auto">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-line/70 pb-5 w-full max-w-6xl mx-auto">
       <div class="flex flex-col gap-1.5 min-w-0">
         <div class="flex items-baseline gap-2.5 flex-wrap">
           <h1 class="text-xl font-semibold text-fg tracking-tight">{{ projectTitle }}</h1>
@@ -391,7 +398,7 @@ onUnmounted(() => {
     </div>
 
     <!-- Grid Kartu Dashboard -->
-    <div class="grid grid-cols-1 md:grid-cols-2 md:auto-rows-[330px] gap-5 w-full max-w-6xl mx-auto">
+    <div class="grid grid-cols-1 md:grid-cols-2 md:auto-rows-[var(--dashboard-card-h,330px)] gap-5 w-full max-w-6xl mx-auto">
       <!-- Kartu Git Status (Kolom Kiri) -->
       <GitStatusCard :status="gitStatus" :loading="loadingGit" :initializing="initializingGit" @refresh="loadGit" @init-git="initGit" />
 

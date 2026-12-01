@@ -34,8 +34,34 @@ export function createEntityDecoration(raw: string): WidgetType {
   return new EntityWidget(decodeEntity(raw))
 }
 
-const HTML_PAIR_RE = /<(kbd|sup|sub|u|mark|small|big)>([\s\S]*?)<\/\1>/gi
-const SPAN_STYLE_RE = /<span\s+style="([^"]+)">([\s\S]*?)<\/span>/gi
+const SAFE_STYLE_PROPS = new Set([
+  'color', 'background', 'background-color', 'font-size', 'font-weight', 'font-style',
+  'text-align', 'text-decoration', 'border', 'border-color', 'border-width', 'border-style',
+  'border-radius', 'padding', 'margin', 'display', 'width', 'max-width', 'height',
+  'max-height', 'vertical-align', 'opacity', 'gap', 'align-items', 'justify-content',
+])
+
+export function sanitizeInlineStyle(raw: string): string {
+  return raw
+    .split(';')
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .flatMap((decl) => {
+      const idx = decl.indexOf(':')
+      if (idx <= 0) return []
+      const prop = decl.slice(0, idx).trim().toLowerCase()
+      const val = decl.slice(idx + 1).trim()
+      if (!SAFE_STYLE_PROPS.has(prop)) return []
+      if (/url\s*\(|expression\s*\(|javascript:|vbscript:|\b\d+(?:\.\d+)?v[whminax]+\b/i.test(val)) {
+        return []
+      }
+      return [`${prop}: ${val}`]
+    })
+    .join('; ')
+}
+
+const HTML_PAIR_RE = /<(kbd|sup|sub|u|mark|small|big)>([^\n]*?)<\/\1>/gi
+const SPAN_STYLE_RE = /<span\s+style="([^"\n]+)">([^\n]*?)<\/span>/gi
 const HIGHLIGHT_RE = /==([^=\n]+?)==/g
 
 export function matchInlineFormatting(
@@ -94,7 +120,8 @@ export function matchInlineFormatting(
     const start = basePos + m.index
     const end = start + m[0].length
     if (isCode(start)) continue
-    const styleAttr = m[1].trim()
+    const styleAttr = sanitizeInlineStyle(m[1])
+    if (!styleAttr) continue
     const openTagLen = m[0].indexOf('>') + 1
     const closeTagLen = 7 // </span>
     const cFrom = start + openTagLen

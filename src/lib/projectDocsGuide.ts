@@ -256,7 +256,23 @@ export const PROJECT_DOC_SPECS: ProjectDocSpec[] = [
     },
   },
   {
-    filename: 'LICENSE.md',
+    filename: 'CODE_OF_CONDUCT.md',
+    category: 'governance',
+    summary: {
+      id: 'Kode etik komunitas dan standar perilaku kontributor di repositori.',
+      en: 'Community code of conduct and contributor behavior standards.',
+    },
+    template: {
+      id: '# Kode Etik Komunitas\n\nKami berkomitmen menjaga ruang kolaborasi yang ramah, saling menghormati, dan bebas pelecehan bagi seluruh kontributor.\n',
+      en: '# Code of Conduct\n\nWe are committed to providing a welcoming, respectful, and harassment-free experience for everyone in this community.\n',
+    },
+    promptHint: {
+      id: 'kode etik komunitas standar (seperti Contributor Covenant) beserta cara pelaporan ke maintainer',
+      en: 'standard community code of conduct (such as Contributor Covenant) and maintainer reporting process',
+    },
+  },
+  {
+    filename: 'LICENSE',
     category: 'governance',
     summary: {
       id: 'Lisensi resmi yang mengatur hak pakai, modifikasi, dan distribusi kode.',
@@ -281,8 +297,30 @@ export function getDocTemplate(spec: ProjectDocSpec): string {
   return spec.template[currentLocale.value]
 }
 
+function buildLicensePrompt(projectName: string, loc: Locale): string {
+  if (loc === 'en') {
+    return [
+      `Create \`LICENSE\` at the root of project "${projectName}".`,
+      `Steps:`,
+      `1. If \`LICENSE\` already exists, read it first and ask whether the user wants to keep or replace it.`,
+      `2. Check \`README.md\` or any existing project manifest (e.g., \`package.json\`, \`pyproject.toml\`, \`Cargo.toml\`, \`composer.json\`, if present) to see if a license is already declared.`,
+      `3. If no license is specified anywhere, ask the user which license they want (e.g. MIT, Apache-2.0, or GNU GPL-3.0) before writing the file. Do not guess.`,
+      `4. Write the full official plain-text license text (do not summarize in Markdown or bullet points) with the correct copyright year and author/holder.`,
+    ].join('\n')
+  }
+  return [
+    `Buat file \`LICENSE\` di root proyek "${projectName}".`,
+    `Langkah:`,
+    `1. Jika \`LICENSE\` sudah ada, baca isinya terlebih dahulu dan tanyakan apakah user ingin mempertahankan atau menggantinya.`,
+    `2. Cek \`README.md\` atau berkas manifest proyek yang ada (mis. \`package.json\`, \`pyproject.toml\`, \`Cargo.toml\`, \`composer.json\`, jika ada) untuk melihat apakah jenis lisensi sudah tertulis.`,
+    `3. Jika jenis lisensi belum tercantum di mana pun, wajib tanya user terlebih dahulu ingin memakai lisensi apa (mis. MIT, Apache-2.0, atau GNU GPL-3.0) sebelum menulis file. Jangan menebak.`,
+    `4. Tulis teks resmi lengkap lisensi dalam format plain text (bukan ringkasan Markdown atau poin-poin) dengan tahun hak cipta dan nama pemilik yang sesuai.`,
+  ].join('\n')
+}
+
 export function buildDocAgentPrompt(spec: ProjectDocSpec, projectName: string): string {
   const loc = currentLocale.value
+  if (spec.filename === 'LICENSE') return buildLicensePrompt(projectName, loc)
   if (loc === 'en') {
     return [
       `Create or update \`${spec.filename}\` at the root of project "${projectName}".`,

@@ -33,6 +33,14 @@ export const useVaultStore = defineStore('vault', () => {
   const isSwitchingVault = ref(false)
   const requestCreate = ref<{ kind: 'file' | 'folder'; folder?: string; id: number } | null>(null)
   let unlistenVaultChanged: (() => void) | null = null
+  let refreshTimer: ReturnType<typeof setTimeout> | null = null
+
+  function clearRefreshTimer() {
+    if (refreshTimer) {
+      clearTimeout(refreshTimer)
+      refreshTimer = null
+    }
+  }
 
   function triggerCreate(kind: 'file' | 'folder', folder?: string) {
     requestCreate.value = { kind, folder, id: Date.now() }
@@ -121,13 +129,18 @@ export const useVaultStore = defineStore('vault', () => {
 
   async function setupListener() {
     if (!isTauri) return
+    clearRefreshTimer()
     if (unlistenVaultChanged) {
       unlistenVaultChanged()
       unlistenVaultChanged = null
     }
     const { listen } = await import('@tauri-apps/api/event')
-    unlistenVaultChanged = await listen('vault:changed', async () => {
-      await refresh()
+    unlistenVaultChanged = await listen('vault:changed', () => {
+      clearRefreshTimer()
+      refreshTimer = setTimeout(() => {
+        refreshTimer = null
+        void refresh()
+      }, 300)
     })
   }
 
@@ -157,6 +170,7 @@ export const useVaultStore = defineStore('vault', () => {
       await onSwitchHandlers.before()
     }
     isSwitchingVault.value = true
+    clearRefreshTimer()
     unlistenVaultChanged?.()
     unlistenVaultChanged = null
     try {
@@ -181,6 +195,7 @@ export const useVaultStore = defineStore('vault', () => {
   }
 
   async function closeVault() {
+    clearRefreshTimer()
     unlistenVaultChanged?.(); unlistenVaultChanged = null
     await ipc.vaultClose()
     current.value = null; tree.value = new Map(); expanded.value = new Set(); totalNotes.value = 0; totalFolders.value = 0; treeVersion.value++
@@ -231,7 +246,30 @@ export const useVaultStore = defineStore('vault', () => {
     const newPath = parent ? `${parent}/${finalName}` : finalName
     if (oldPath !== newPath) {
       await ipc.fsRename(oldPath, newPath)
+      if (itemStyles.value[oldPath]) {
+        const style = itemStyles.value[oldPath]
+        await setItemStyle(newPath, style)
+        await setItemStyle(oldPath, null)
+      }
+      const nextTree = new Map(tree.value)
+      for (const key of nextTree.keys()) {
+        if (key === oldPath || key.startsWith(`${oldPath}/`)) nextTree.delete(key)
+      }
+      tree.value = nextTree
+      const nextExpanded = new Set(expanded.value)
+      for (const p of expanded.value) {
+        if (p === oldPath || p.startsWith(`${oldPath}/`)) {
+          nextExpanded.delete(p)
+          nextExpanded.add(newPath + p.slice(oldPath.length))
+        }
+      }
+      expanded.value = nextExpanded
       await loadDir(parent)
+      for (const folder of expanded.value) {
+        if (folder === newPath || folder.startsWith(`${newPath}/`)) {
+          await loadDir(folder)
+        }
+      }
       if (selectedPath.value === oldPath) selectedPath.value = newPath
     }
     return newPath

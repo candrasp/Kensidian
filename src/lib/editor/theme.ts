@@ -187,7 +187,7 @@ export const baseTheme = EditorView.theme({
     fontWeight: '700',
     lineHeight: '1.25',
     letterSpacing: '-0.02em',
-    paddingTop: '18px',
+    paddingTop: '8px',
     paddingBottom: '8px',
   },
   '.cm-lp-h2': {
@@ -196,7 +196,7 @@ export const baseTheme = EditorView.theme({
     fontWeight: '600',
     lineHeight: '1.35',
     letterSpacing: '-0.01em',
-    paddingTop: '14px',
+    paddingTop: '6px',
     paddingBottom: '6px',
   },
   '.cm-lp-h3': {
@@ -204,7 +204,7 @@ export const baseTheme = EditorView.theme({
     fontSize: '18px',
     fontWeight: '600',
     lineHeight: '1.40',
-    paddingTop: '10px',
+    paddingTop: '4px',
     paddingBottom: '5px',
   },
   '.cm-lp-h4': {
@@ -336,10 +336,65 @@ export const baseTheme = EditorView.theme({
     backgroundColor: 'var(--bg-code)',
     color: 'var(--fg-muted)',
   },
+  '.cm-lp-callout-head': {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    padding: '8px 14px 6px',
+    backgroundColor: 'rgba(var(--callout-color, 68, 138, 255), 0.1)',
+    borderLeft: '3px solid rgb(var(--callout-color, 68, 138, 255))',
+    borderTop: '1px solid rgba(var(--callout-color, 68, 138, 255), 0.25)',
+    borderRight: '1px solid rgba(var(--callout-color, 68, 138, 255), 0.25)',
+    borderRadius: '6px 6px 0 0',
+    color: 'rgb(var(--callout-color, 68, 138, 255))',
+    fontWeight: '600',
+    lineHeight: '1.4',
+    cursor: 'pointer',
+  },
+  '.cm-lp-callout-head.is-folded': {
+    borderBottom: '1px solid rgba(var(--callout-color, 68, 138, 255), 0.25)',
+    borderRadius: '6px',
+    paddingBottom: '8px',
+  },
+  '.cm-lp-callout-head .callout-icon': {
+    display: 'inline-flex',
+    alignItems: 'center',
+    flexShrink: '0',
+  },
+  '.cm-lp-callout-head .callout-fold': {
+    marginLeft: 'auto',
+    fontSize: '12px',
+    userSelect: 'none',
+  },
+  '.cm-lp-callout': {
+    backgroundColor: 'rgba(var(--callout-color, 68, 138, 255), 0.1)',
+    borderLeft: '3px solid rgb(var(--callout-color, 68, 138, 255))',
+    borderRight: '1px solid rgba(var(--callout-color, 68, 138, 255), 0.25)',
+    paddingLeft: '14px',
+    paddingRight: '14px',
+  },
+  '.cm-lp-callout-first': {
+    borderTop: '1px solid rgba(var(--callout-color, 68, 138, 255), 0.25)',
+    borderTopLeftRadius: '6px',
+    borderTopRightRadius: '6px',
+    paddingTop: '8px',
+  },
+  '.cm-lp-callout-last': {
+    borderBottom: '1px solid rgba(var(--callout-color, 68, 138, 255), 0.25)',
+    borderBottomLeftRadius: '6px',
+    borderBottomRightRadius: '6px',
+    paddingBottom: '8px',
+  },
   '.cm-lp-hr': {
+    display: 'flex',
+    alignItems: 'center',
+    height: '12px',
+    cursor: 'pointer',
+  },
+  '.cm-lp-hr-line': {
+    width: '100%',
     height: '1px',
     backgroundColor: 'var(--line)',
-    margin: '12px 0',
     borderRadius: '1px',
   },
   '.cm-lp-link': {
@@ -354,14 +409,19 @@ export const baseTheme = EditorView.theme({
   '.cm-lp-codeblock': {
     backgroundColor: 'var(--bg-code)',
     borderLeft: '2px solid var(--line)',
+    borderRight: '1px solid var(--line)',
     paddingLeft: '12px',
+    paddingRight: '12px',
     fontFamily: 'var(--font-mono)',
-    fontSize: '13.5px',
+    fontSize: 'calc(var(--font-size-text, 16px) * 0.85)',
     lineHeight: '1.6',
   },
   '.cm-lp-codefence': {
     color: 'var(--fg-faint)',
     fontSize: '0.9em',
+    minHeight: '26px',
+    paddingTop: '2px',
+    paddingBottom: '2px',
   },
   '.cm-lp-codehead': {
     display: 'flex',
@@ -373,7 +433,8 @@ export const baseTheme = EditorView.theme({
     borderLeft: '2px solid var(--line)',
     borderTop: '1px solid var(--line)',
     borderRight: '1px solid var(--line)',
-    minHeight: '32px',
+    height: '36px',
+    boxSizing: 'border-box',
   },
   '.cm-lp-codelang': {
     fontSize: '11px',
@@ -383,8 +444,9 @@ export const baseTheme = EditorView.theme({
     userSelect: 'none',
   },
   '.cm-lp-copy': {
-    padding: '4px 10px',
+    padding: '3px 10px',
     fontSize: '11px',
+    lineHeight: '1.2',
     fontFamily: 'var(--font-ui)',
     color: 'var(--fg-muted)',
     backgroundColor: 'transparent',
@@ -399,7 +461,8 @@ export const baseTheme = EditorView.theme({
     backgroundColor: 'var(--bg-hover)',
   },
   '.cm-lp-codefoot': {
-    height: '8px',
+    height: '10px',
+    boxSizing: 'border-box',
     backgroundColor: 'var(--bg-code)',
     borderLeft: '2px solid var(--line)',
     borderBottom: '1px solid var(--line)',
@@ -441,7 +504,10 @@ export const baseTheme = EditorView.theme({
     margin: '8px 0',
   },
   '.cm-lp-table': {
-    margin: '8px 0',
+    margin: '6px 0',
+  },
+  '.cm-lp-table table': {
+    marginBottom: '0',
   },
   '.cm-lp-table th.cm-lp-table-cell-editable, .cm-lp-table td.cm-lp-table-cell-editable': {
     cursor: 'text',
@@ -566,17 +632,17 @@ export const baseTheme = EditorView.theme({
     background: 'var(--bg-hover)',
     color: '#ef4444 !important',
   },
-  /* Indentasi elemen blok (kode, quote, tabel, math, svg) di dalam list item */
-  '.cm-lp-codehead.cm-lp-indent-1, .cm-lp-codefoot.cm-lp-indent-1, .cm-lp-codeblock.cm-lp-indent-1, .cm-lp-quote.cm-lp-indent-1, .cm-lp-table.cm-lp-indent-1, .cm-lp-math-block.cm-lp-indent-1, .cm-lp-svgblock.cm-lp-indent-1': {
+  /* Indentasi elemen blok (kode, quote, callout, tabel, math, svg) di dalam list item */
+  '.cm-lp-codehead.cm-lp-indent-1, .cm-lp-codefoot.cm-lp-indent-1, .cm-lp-codeblock.cm-lp-indent-1, .cm-lp-quote.cm-lp-indent-1, .cm-lp-callout.cm-lp-indent-1, .cm-lp-callout-head.cm-lp-indent-1, .cm-lp-table.cm-lp-indent-1, .cm-lp-math-block.cm-lp-indent-1, .cm-lp-svgblock.cm-lp-indent-1': {
     marginLeft: '32px',
   },
-  '.cm-lp-codehead.cm-lp-indent-2, .cm-lp-codefoot.cm-lp-indent-2, .cm-lp-codeblock.cm-lp-indent-2, .cm-lp-quote.cm-lp-indent-2, .cm-lp-table.cm-lp-indent-2, .cm-lp-math-block.cm-lp-indent-2, .cm-lp-svgblock.cm-lp-indent-2': {
+  '.cm-lp-codehead.cm-lp-indent-2, .cm-lp-codefoot.cm-lp-indent-2, .cm-lp-codeblock.cm-lp-indent-2, .cm-lp-quote.cm-lp-indent-2, .cm-lp-callout.cm-lp-indent-2, .cm-lp-callout-head.cm-lp-indent-2, .cm-lp-table.cm-lp-indent-2, .cm-lp-math-block.cm-lp-indent-2, .cm-lp-svgblock.cm-lp-indent-2': {
     marginLeft: '56px',
   },
-  '.cm-lp-codehead.cm-lp-indent-3, .cm-lp-codefoot.cm-lp-indent-3, .cm-lp-codeblock.cm-lp-indent-3, .cm-lp-quote.cm-lp-indent-3, .cm-lp-table.cm-lp-indent-3, .cm-lp-math-block.cm-lp-indent-3, .cm-lp-svgblock.cm-lp-indent-3': {
+  '.cm-lp-codehead.cm-lp-indent-3, .cm-lp-codefoot.cm-lp-indent-3, .cm-lp-codeblock.cm-lp-indent-3, .cm-lp-quote.cm-lp-indent-3, .cm-lp-callout.cm-lp-indent-3, .cm-lp-callout-head.cm-lp-indent-3, .cm-lp-table.cm-lp-indent-3, .cm-lp-math-block.cm-lp-indent-3, .cm-lp-svgblock.cm-lp-indent-3': {
     marginLeft: '80px',
   },
-  '.cm-lp-codehead.cm-lp-indent-4, .cm-lp-codefoot.cm-lp-indent-4, .cm-lp-codeblock.cm-lp-indent-4, .cm-lp-quote.cm-lp-indent-4, .cm-lp-table.cm-lp-indent-4, .cm-lp-math-block.cm-lp-indent-4, .cm-lp-svgblock.cm-lp-indent-4': {
+  '.cm-lp-codehead.cm-lp-indent-4, .cm-lp-codefoot.cm-lp-indent-4, .cm-lp-codeblock.cm-lp-indent-4, .cm-lp-quote.cm-lp-indent-4, .cm-lp-callout.cm-lp-indent-4, .cm-lp-callout-head.cm-lp-indent-4, .cm-lp-table.cm-lp-indent-4, .cm-lp-math-block.cm-lp-indent-4, .cm-lp-svgblock.cm-lp-indent-4': {
     marginLeft: '104px',
   },
   /* Styling token highlight.js untuk blok kode auto-detect */
@@ -588,6 +654,10 @@ export const baseTheme = EditorView.theme({
   '.hljs-number, .hljs-literal': { color: '#d19a66' },
   '.hljs-title, .hljs-section': { color: '#61afef' },
   '.hljs-variable, .hljs-template-variable': { color: '#e06c75' },
+  '.hljs-built_in, .hljs-type': { color: '#e5c07b' },
+  '.hljs-meta, .hljs-symbol, .hljs-bullet': { color: '#56b6c2' },
+  '.hljs-addition': { color: '#98c379', backgroundColor: 'rgba(152, 195, 121, 0.12)' },
+  '.hljs-deletion': { color: '#e06c75', backgroundColor: 'rgba(224, 108, 117, 0.12)' },
   '.cm-lp-swatch': {
     display: 'inline-block',
     width: '12px',

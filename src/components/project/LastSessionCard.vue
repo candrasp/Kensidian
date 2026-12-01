@@ -9,6 +9,7 @@ import { useTabsStore } from '@/stores/tabs'
 import type { DevlogFile } from '@/lib/projectDevlog'
 import { t } from '@/lib/i18n/id'
 import Tooltip from '@/components/ui/Tooltip.vue'
+import DevlogSection from './DevlogSection.vue'
 
 const props = defineProps<{
   files: DevlogFile[]
@@ -92,7 +93,7 @@ function openDevlog() {
       </button>
     </div>
     <div v-else class="flex flex-col gap-3.5 flex-1 min-h-0 overflow-y-auto pr-1 pb-1 text-xs">
-      <div v-for="(s, idx) in currentFile.sessions" :key="idx" :class="['flex flex-col gap-2.5', idx > 0 ? 'pt-3 border-t border-line/50' : '']">
+      <div v-for="(s, idx) in currentFile.sessions" :key="`${currentFile.path}-${s.time}-${idx}`" :class="['flex flex-col gap-2.5', idx > 0 ? 'pt-3 border-t border-line/50' : '']">
         <div class="flex items-center gap-1.5 text-[11px] text-fg-muted">
           <span>{{ currentFile.name }} ({{ s.time }})</span>
           <template v-if="s.branch">
@@ -100,24 +101,8 @@ function openDevlog() {
             <span class="font-mono text-fg">{{ s.branch }}</span>
           </template>
         </div>
-        <div v-if="s.completed" class="flex flex-col gap-1 border-l-2 border-accent pl-3 py-0.5">
-          <span class="text-[11px] font-medium text-fg-muted">{{ t.devlogCompleted }}</span>
-          <div class="flex flex-col gap-1.5 text-fg leading-relaxed">
-            <div v-for="(line, i) in s.completed.split('\n')" :key="i" class="flex items-start gap-1.5">
-              <span v-if="s.completed.includes('\n')" class="text-accent/80 select-none">•</span>
-              <span>{{ line }}</span>
-            </div>
-          </div>
-        </div>
-        <div v-if="s.next" class="flex flex-col gap-1 border-l-2 border-line pl-3 py-0.5">
-          <span class="text-[11px] font-medium text-fg-muted">{{ t.devlogNext }}</span>
-          <div class="flex flex-col gap-1.5 text-fg leading-relaxed">
-            <div v-for="(line, i) in s.next.split('\n')" :key="i" class="flex items-start gap-1.5">
-              <span v-if="s.next.includes('\n')" class="text-fg-muted select-none">•</span>
-              <span>{{ line }}</span>
-            </div>
-          </div>
-        </div>
+        <DevlogSection v-if="s.completed" :label="t.devlogCompleted" :content="s.completed" accent />
+        <DevlogSection v-if="s.next" :label="t.devlogNext" :content="s.next" />
         <div v-else-if="idx === 0" class="flex items-center justify-between gap-2 pt-0.5 text-[11px] text-fg-muted">
           <span>{{ t.devlogNoNext }}</span>
           <button type="button" class="shrink-0 font-medium text-accent hover:underline cursor-pointer" @click="emit('recordNext')">{{ t.devlogWriteNext }}</button>

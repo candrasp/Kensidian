@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ListOrdered, PanelRight } from 'lucide-vue-next'
+import { ref } from 'vue'
+import { ListOrdered, PanelRight, Search } from 'lucide-vue-next'
 import { useUiStore } from '@/stores/ui'
 import { t } from '@/lib/i18n/id'
 import { modKey, altKey, fmt } from '@/lib/platform'
@@ -16,6 +17,7 @@ const emit = defineEmits<{
 }>()
 
 const uiStore = useUiStore()
+const showSearch = ref(false)
 </script>
 
 <template>
@@ -28,17 +30,27 @@ const uiStore = useUiStore()
         <ListOrdered class="h-3.5 w-3.5 text-accent" :stroke-width="1.75" />
         <span>{{ t.outline }}</span>
       </div>
-      <IconButton
-        :icon="PanelRight"
-        :label="`${t.hideRightSidebar} (${fmt(modKey, altKey, '\\')})`"
-        :active="true"
-        @click="uiStore.toggleRightSidebar"
-      />
+      <div class="flex items-center gap-0.5">
+        <IconButton
+          :icon="Search"
+          :label="t.filterHeadings"
+          :active="showSearch"
+          @click="showSearch = !showSearch"
+        />
+        <IconButton
+          :icon="PanelRight"
+          :label="`${t.hideRightSidebar} (${fmt(modKey, altKey, '\\')})`"
+          :active="true"
+          @click="uiStore.toggleRightSidebar"
+        />
+      </div>
     </div>
 
     <OutlinePane
       :content="content"
+      :show-search="showSearch"
       @select-heading="emit('select-heading', $event)"
+      @close-search="showSearch = false"
     />
   </aside>
 </template>

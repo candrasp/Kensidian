@@ -147,7 +147,7 @@ async function openRemoteRepo() {
       <!-- Uncommitted -->
       <div class="flex flex-col gap-1 md:px-3">
         <span class="text-[11px] text-fg-muted">{{ t.gitUncommitted }}</span>
-        <span :class="status.uncommittedCount > 0 ? 'text-warning font-semibold' : 'text-fg font-medium'">
+        <span :class="status.uncommittedCount > 0 ? 'text-accent font-medium' : 'text-fg font-medium'">
           {{ t.gitUncommittedFiles(status.uncommittedCount) }}
         </span>
       </div>

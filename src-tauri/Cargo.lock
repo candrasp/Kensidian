@@ -2242,7 +2242,7 @@ dependencies = [
 
 [[package]]
 name = "kensidian"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "keyring",
  "notify",

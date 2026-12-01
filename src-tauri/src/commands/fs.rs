@@ -154,7 +154,16 @@ pub async fn fs_rename(
     let _lock = session.acquire_write_lock()?;
 
     let target_from = resolve(&session, &from)?;
-    let target_to = resolve(&session, &to)?;
+    let valid_to = validate_rel(&to)?;
+    let (to_parent_rel, to_name) = match valid_to.rsplit_once('/') {
+        Some((parent, name)) => (parent, name),
+        None => ("", valid_to.as_str()),
+    };
+    if to_name.is_empty() {
+        return Err(AppError::InvalidName("cannot rename to root".into()).into());
+    }
+    let target_to_parent = resolve(&session, to_parent_rel)?;
+    let target_to = target_to_parent.join(to_name);
 
     if !target_from.exists() {
         return Err(AppError::NotFound("source path does not exist".into()).into());
@@ -166,17 +175,46 @@ pub async fn fs_rename(
         }
     }
 
-    // Andalkan error OS untuk cek konflik tujuan agar menghindari TOCTOU.
-    // fs::rename mengembalikan AlreadyExists (atau ErrorKind::Other di Windows)
-    // jika destination sudah ada; tangkap dan petakan ke Exists.
-    fs::rename(&target_from, &target_to).map_err(|e| {
-        if e.kind() == std::io::ErrorKind::AlreadyExists || target_to.exists() {
-            AppError::Exists("destination already exists".into())
-        } else {
-            AppError::from(e)
+    match target_to.symlink_metadata() {
+        Ok(_) => {
+            let canon_to = fs::canonicalize(&target_to)
+                .map(|p| PathBuf::from(crate::vault::paths::strip_unc_prefix(&p)))
+                .map_err(AppError::from)?;
+            if canon_to != target_from {
+                return Err(AppError::Exists("destination already exists".into()).into());
+            }
+            if target_to != target_from {
+                let temp_path = unique_temp_path(&target_from)?;
+                fs::rename(&target_from, &temp_path).map_err(AppError::from)?;
+                if let Err(e) = fs::rename(&temp_path, &target_to) {
+                    let _ = fs::rename(&temp_path, &target_from);
+                    return Err(AppError::from(e).into());
+                }
+            }
+            Ok(())
         }
-    })?;
-    Ok(())
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            fs::rename(&target_from, &target_to).map_err(AppError::from)?;
+            Ok(())
+        }
+        Err(e) => Err(AppError::from(e).into()),
+    }
+}
+
+fn unique_temp_path(target: &std::path::Path) -> Result<std::path::PathBuf, AppError> {
+    let parent = target.parent().ok_or_else(|| AppError::InvalidName("missing parent".into()))?;
+    let pid = std::process::id();
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    for i in 0..16u32 {
+        let candidate = parent.join(format!(".kensidian_rename_{pid}_{stamp}_{i}"));
+        if !candidate.exists() {
+            return Ok(candidate);
+        }
+    }
+    Err(AppError::Exists("failed to allocate temporary rename path".into()))
 }
 
 #[tauri::command]
