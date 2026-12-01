@@ -1,73 +1,73 @@
-# BACKEND.md — Spesifikasi Backend Kensidian (Rust / Tauri 2)
+# BACKEND.md — Kensidian Backend Specification (Rust / Tauri 2)
 
-Dokumen ini adalah **satu-satunya sumber kebenaran backend**. Bahasa dokumen: **Indonesia**. Kode dan nama identifier: **Inggris**. Pasangannya adalah `FRONTEND.md` (UI dan perilaku layar).
+This document is the **single source of truth for the backend**. Document language: **English**. Code and identifier names: **English**. Its counterpart is `FRONTEND.md` (UI and screen behavior).
 
-## 0. Cara Memakai Dokumen
+## 0. How to Use This Document
 
-1. Kontrak IPC di **§12 identik** dengan `FRONTEND.md` §12. Bagian itu disalin dari `FRONTEND.md`; bila berubah, ubah di `FRONTEND.md` lalu salin ulang di perubahan yang sama.
-2. Prioritas bila konflik: **perintah user saat ini → §12 → bagian lain dokumen ini → `FRONTEND.md`** (untuk perilaku UI saja).
-3. **WAJIB** dan **DILARANG** mengikat. **Target** adalah angka yang harus diukur (§14).
-4. Aturan perilaku agent (tidak menjalankan perintah tanpa diminta, tidak mengarang API, melapor jujur) mengikuti `GEMINI.md`. Karena `GEMINI.md` ditulis untuk Vue/TypeScript, padanan untuk Rust ada di **§13**.
-5. Dokumen ini hanya menyebut nama fungsi crate yang sudah diperiksa pada sumber crate (14 Nov 2026). Untuk API lain: **baca definisinya dulu, jangan menebak**.
-6. Versi crate dikunci persis (§2). Mengubahnya hanya atas permintaan user.
-
----
-
-## 1. Ringkasan dan Prinsip (WAJIB)
-
-Backend adalah proses Rust di dalam aplikasi Tauri. Ia melayani frontend lewat IPC, memantau folder vault, membangun indeks pencarian, dan mencadangkan vault ke Cloudflare R2 atas perintah user.
-
-1. **Backend satu-satunya yang menyentuh disk dan jaringan.** Frontend tidak memakai `plugin-fs`, tidak memakai `fetch` ke R2, dan tidak menyimpan secret.
-2. **Semua path dari frontend relatif terhadap root vault** dan divalidasi ketat (§6). Path yang keluar dari vault ditolak.
-3. **Tidak boleh kehilangan data pengguna.** Penulisan atomik, penulisan kondisional (`expectedMtime`), hapus ke tempat sampah secara default, dan tidak ada operasi destruktif diam-diam.
-4. **Isi catatan tidak tepercaya** (bisa ditulis agent). Backend memperlakukan isi hanya sebagai teks; tidak pernah mengeksekusi, mengevaluasi, atau meneruskannya ke shell.
-5. **Hemat RAM** (alasan proyek ini ada, lihat `FRONTEND.md` §14): tanpa polling, tanpa timer saat idle, stream untuk file besar, cache SQLite kecil.
-6. **Cadangan R2 satu arah dan manual.** Tidak ada sinkron otomatis dalam kondisi apa pun (§11).
-7. **Tanpa race condition yang bisa dihindari.** Satu kunci tulis per vault, satu penulis indeks, dan penentuan `origin` berdasarkan sidik jari isi (§8, §9).
-8. Tanpa `unsafe`, tanpa `unwrap()`/`expect()` di kode non-test (§13).
+1. The IPC contract in **§12 is identical** to `FRONTEND.md` §12. That section is copied from `FRONTEND.md`; if it changes, update `FRONTEND.md` first and copy it over in the same change.
+2. Priority on conflict: **current user command → §12 → other sections of this document → `FRONTEND.md`** (for UI behavior only).
+3. **MUST** and **FORBIDDEN** are binding. **Target** refers to metrics that must be measured (§14).
+4. Agent behavior rules (do not run commands without being asked, do not fabricate APIs, report honestly) follow `GEMINI.md`. Since `GEMINI.md` is written for Vue/TypeScript, the Rust equivalent is in **§13**.
+5. This document only references crate function names that were verified in the crate source (14 Nov 2026). For any other API: **read its definition first, do not guess**.
+6. Crate versions are pinned exactly (§2). Change them only upon user request.
 
 ---
 
-## 2. Tech Stack (WAJIB, versi dikunci)
+## 1. Overview and Principles (MUST)
 
-Versi stabil terbaru di crates.io per **14 Nov 2026**, dikunci dengan `=` di `Cargo.toml`. `Cargo.lock` **wajib** di-commit.
+The backend is the Rust process inside the Tauri application. It serves the frontend over IPC, watches the vault directory, builds the search index, and backs up the vault to Cloudflare R2 on user command.
 
-| Kebutuhan | Crate | Versi | Catatan |
+1. **The backend is the only component that touches disk and network.** The frontend does not use `plugin-fs`, does not `fetch` R2 directly, and does not store secrets.
+2. **All paths from the frontend are relative to the vault root** and strictly validated (§6). Paths escaping the vault are rejected.
+3. **Never lose user data.** Atomic writes, conditional writes (`expectedMtime`), move-to-trash by default, and no silent destructive operations.
+4. **Note contents are untrusted** (may be written by an agent). The backend treats contents strictly as text; it never executes, evaluates, or passes them to a shell.
+5. **Low RAM usage** (the reason this project exists, see `FRONTEND.md` §14): no polling, no idle timers, streaming for large files, small SQLite cache.
+6. **R2 backup is one-way and manual.** No automatic sync under any circumstances (§11).
+7. **Avoidable race conditions are eliminated.** Single write lock per vault, single index writer, and `origin` classification based on content fingerprints (§8, §9).
+8. No `unsafe`, no `unwrap()`/`expect()` in non-test code (§13).
+
+---
+
+## 2. Tech Stack (MUST, pinned versions)
+
+Latest stable versions on crates.io as of **14 Nov 2026**, pinned with `=` in `Cargo.toml`. `Cargo.lock` **must** be committed.
+
+| Need | Crate | Version | Notes |
 |---|---|---|---|
-| Shell desktop | `tauri` | `2.12.5` | fitur `protocol-asset` (untuk `assetProtocol`, `FRONTEND.md` §3.3) |
-| Build | `tauri-build` | `2.7.4` | build-dependency. Bila `cargo check` menolak pasangannya dengan `tauri`, ikuti pasangan yang dipakai template `create-tauri-app` |
-| Plugin | `tauri-plugin-opener` | `2.7.3` | dipakai dari Rust untuk `reveal_item_in_dir` |
-| Plugin | `tauri-plugin-dialog` | `2.8.4` | dipakai frontend untuk memilih folder |
-| Serialisasi | `serde` (fitur `derive`), `serde_json` | `1.0.229`, `1.0.154` | |
-| Error | `thiserror` | `2.0.21` | |
-| Async dan IO | `tokio` (fitur `rt`, `fs`, `io-util`, `sync`, `time`) | `1.54.1` | **bukan** fitur `full` |
-| Stream | `tokio-util` (fitur `io`) | `0.7.20` | `ReaderStream`, `CancellationToken` |
-| Pemantau file | `notify`, `notify-debouncer-full` | `8.2.2`, `0.7.0` | debouncer-full bergantung pada `notify` 8.2 |
-| Indeks | `rusqlite` (fitur `bundled`) | `0.42.0` | FTS5 aktif pada build bundled (`libsqlite3-sys` 0.40.0 membangun dengan `-DSQLITE_ENABLE_FTS5`) |
-| Tempat sampah | `trash` | `5.3.0` | `trash::delete(path)` |
+| Desktop shell | `tauri` | `2.12.5` | `protocol-asset` feature (for `assetProtocol`, `FRONTEND.md` §3.3) |
+| Build | `tauri-build` | `2.7.4` | build-dependency. If `cargo check` rejects its pairing with `tauri`, follow the pairing used by the `create-tauri-app` template |
+| Plugin | `tauri-plugin-opener` | `2.7.3` | used from Rust for `reveal_item_in_dir` |
+| Plugin | `tauri-plugin-dialog` | `2.8.4` | used by frontend to pick folders |
+| Serialization | `serde` (`derive` feature), `serde_json` | `1.0.229`, `1.0.154` | |
+| Errors | `thiserror` | `2.0.21` | |
+| Async & IO | `tokio` (`rt`, `fs`, `io-util`, `sync`, `time` features) | `1.54.1` | **not** the `full` feature |
+| Streams | `tokio-util` (`io` feature) | `0.7.20` | `ReaderStream`, `CancellationToken` |
+| File watcher | `notify`, `notify-debouncer-full` | `8.2.2`, `0.7.0` | debouncer-full depends on `notify` 8.2 |
+| Index | `rusqlite` (`bundled` feature) | `0.42.0` | FTS5 enabled on bundled build (`libsqlite3-sys` 0.40.0 builds with `-DSQLITE_ENABLE_FTS5`) |
+| Trash | `trash` | `5.3.0` | `trash::delete(path)` |
 | Unicode | `unicode-normalization` | `0.1.26` | NFC |
-| Telusur folder | `walkdir` | `2.5.0` | |
-| Hash | `sha2` | `0.11.1` | SHA-256 untuk manifest sinkron |
-| Kredensial | `keyring` | `4.2.0` | fitur bawaan `v1` (Windows Credential Manager, macOS Keychain, Secret Service di Linux) |
-| HTTP | `reqwest` | `0.13.5` | `default-features = false`, fitur `native-tls`, `stream`, `system-proxy` |
-| Penanda tangan S3 | `rusty-s3` | `0.11.0` | `default-features = false`, fitur `rustcrypto`; hanya membuat URL bertanda tangan, tanpa HTTP |
-| URL | `url` | `2.5.8` | tipe `Url` untuk `rusty-s3` |
-| Dev | `tempfile` | `3.27.0` | dev-dependency untuk pengujian (§16) |
+| Directory walk | `walkdir` | `2.5.0` | |
+| Hashing | `sha2` | `0.11.1` | SHA-256 for sync manifest |
+| Credentials | `keyring` | `4.2.0` | default `v1` features (Windows Credential Manager, macOS Keychain, Secret Service on Linux) |
+| HTTP | `reqwest` | `0.13.5` | `default-features = false`, features `native-tls`, `stream`, `system-proxy` |
+| S3 signing | `rusty-s3` | `0.11.0` | `default-features = false`, `rustcrypto` feature; generates presigned URLs only, no HTTP |
+| URL | `url` | `2.5.8` | `Url` type for `rusty-s3` |
+| Dev | `tempfile` | `3.27.0` | dev-dependency for testing (§16) |
 
-Alasan pemilihan:
-- **R2 lewat `rusty-s3` + `reqwest`**, bukan `aws-sdk-s3`: SDK AWS sangat berat dikompilasi dan menambah ukuran biner. R2 kompatibel S3, dan kebutuhan kita hanya `PutObject`.
-- **`reqwest` dengan `native-tls`**: fitur `rustls` bawaan `reqwest` 0.13 memakai `aws-lc-rs` (pembangunan C yang berat). `native-tls` memakai SChannel di Windows (platform utama). Di Linux butuh paket pengembangan OpenSSL.
-- **`rusqlite` `bundled`**: SQLite dibangun bersama aplikasi, sehingga versi dan FTS5 pasti konsisten di semua OS. Butuh compiler C (MSVC Build Tools sudah wajib untuk Tauri).
+Rationale:
+- **R2 via `rusty-s3` + `reqwest`**, instead of `aws-sdk-s3`: the AWS SDK is heavy to compile and bloats binary size. R2 is S3-compatible, and we only need `PutObject`.
+- **`reqwest` with `native-tls`**: `reqwest` 0.13's default `rustls` feature uses `aws-lc-rs` (heavy C build). `native-tls` uses SChannel on Windows (primary platform). On Linux, OpenSSL dev packages are required.
+- **`rusqlite` `bundled`**: SQLite is compiled with the app, ensuring consistent version and FTS5 across all OSes. Requires a C compiler (MSVC Build Tools are already required for Tauri).
 
-Status verifikasi: ketersediaan versi dan nama API sudah dicek pada sumber crate. **Kombinasi fitur belum dikompilasi**; Fase B0 wajib menjalankan `cargo check` dan melaporkan hasilnya (§17).
+Verification status: version availability and API names have been checked in crate sources. **Feature combinations have not been compiled yet**; Phase B0 must run `cargo check` and report the result (§17).
 
-**DILARANG**: `aws-sdk-*`, `tauri-plugin-fs`, `tauri-plugin-http`, `tokio` fitur `full`, `anyhow`, `chrono`/`time` (pakai `std::time`), `once_cell`/`lazy_static` (pakai `std::sync::OnceLock`), `parking_lot` (pakai `std::sync`), `rayon`, `regex` (pemindai tulisan tangan di `links.rs`), `async-trait`, pustaka logging (v1), dan menambah crate tanpa bertanya ke user.
+**FORBIDDEN**: `aws-sdk-*`, `tauri-plugin-fs`, `tauri-plugin-http`, `tokio` `full` feature, `anyhow`, `chrono`/`time` (use `std::time`), `once_cell`/`lazy_static` (use `std::sync::OnceLock`), `parking_lot` (use `std::sync`), `rayon`, `regex` (hand-written scanner in `links.rs`), `async-trait`, logging libraries (v1), and adding crates without asking the user.
 
 ---
 
-## 3. Setup Proyek dan Konfigurasi
+## 3. Project Setup and Configuration
 
-### 3.1 `src-tauri/Cargo.toml` (bagian dependensi, WAJIB)
+### 3.1 `src-tauri/Cargo.toml` (dependencies section, MUST)
 ```toml
 [dependencies]
 tauri = { version = "=2.12.5", features = ["protocol-asset"] }
@@ -101,41 +101,41 @@ opt-level = "s"
 lto = "thin"
 strip = true
 ```
-Catatan: `lto = "thin"` dipilih agar build rilis tetap wajar di mesin dengan RAM terbatas.
+Note: `lto = "thin"` is chosen so release builds remain reasonable on machines with limited RAM.
 
 ### 3.2 Bootstrap (`lib.rs`)
-Urutan di `run()`:
-1. `tauri::Builder::default()`, pasang plugin `opener` dan `dialog`.
-2. `manage(AppState::new())`; `setup` menyiapkan `AppDirs` (`app_data_dir()`, dibuat bila belum ada).
-3. `invoke_handler(generate_handler![...])` berisi **semua** command §12.3 (tidak lebih).
-4. Saat aplikasi keluar (`RunEvent::Exit`): jalankan logika `vault_close` secara best-effort (hentikan watcher, batalkan sinkron, checkpoint WAL).
-5. Tidak ada logika bisnis di `lib.rs`.
+Order in `run()`:
+1. `tauri::Builder::default()`, register `opener` and `dialog` plugins.
+2. `manage(AppState::new())`; `setup` prepares `AppDirs` (`app_data_dir()`, created if missing).
+3. `invoke_handler(generate_handler![...])` containing **all** §12.3 commands (no more).
+4. On app exit (`RunEvent::Exit`): run `vault_close` logic best-effort (stop watcher, cancel sync, checkpoint WAL).
+5. No business logic in `lib.rs`.
 
-### 3.3 Izin dan CSP
-- Backend **tidak** mendefinisikan `AppManifest`; command aplikasi dapat dipanggil dari jendela utama.
-- `capabilities/default.json` mengikuti `FRONTEND.md` §3.4. Izin untuk frontend hanya `opener` (buka URL) dan `dialog` (pilih folder). **Tidak ada** izin `fs:*` atau `http:*`.
-- CSP mengikuti `FRONTEND.md` §3.3 dan **tidak berubah** untuk fitur R2, karena R2 hanya dihubungi dari Rust.
-- `vault_open` mengatur `asset_protocol_scope()` (§7.1).
+### 3.3 Permissions and CSP
+- Backend **does not** define `AppManifest`; app commands are callable from the main window.
+- `capabilities/default.json` follows `FRONTEND.md` §3.4. Frontend permissions are only `opener` (open URL) and `dialog` (pick folder). **No** `fs:*` or `http:*` permissions.
+- CSP follows `FRONTEND.md` §3.3 and **does not change** for R2, because R2 is contacted only from Rust.
+- `vault_open` configures `asset_protocol_scope()` (§7.1).
 
 ---
 
-## 4. Struktur Modul dan State
+## 4. Module Structure and State
 
 ```
 src-tauri/
   build.rs  Cargo.toml  tauri.conf.json  capabilities/default.json
   src/
-    main.rs              # hanya memanggil lib::run()
-    lib.rs               # builder, plugin, state, invoke_handler
-    constants.rs         # semua konstanta (§13)
+    main.rs              # only calls lib::run()
+    lib.rs               # builder, plugins, state, invoke_handler
+    constants.rs         # all constants (§13)
     error.rs             # IpcErrorCode, IpcError, AppError, From<io::Error>
-    models.rs            # tipe §12.2 (serde)
+    models.rs            # §12.2 types (serde)
     state.rs             # AppState, VaultSession
-    commands/            # tipis: validasi argumen → panggil modul → petakan error
+    commands/            # thin: validate args → call module → map error
       mod.rs  vault.rs  fs.rs  note.rs  search.rs  backlinks.rs  store.rs  sync.rs
-    vault/               # path, nama, kunci tulis, cache catatan, config ikon
+    vault/               # paths, names, write lock, note cache, icon config
       mod.rs  paths.rs  names.rs  lock.rs  self_writes.rs  notes_cache.rs  config.rs
-    storage/             # penyimpanan lokal di luar vault
+    storage/             # local storage outside the vault
       mod.rs  atomic.rs  app_dirs.rs  recent.rs  json_store.rs
     watcher/
       mod.rs  normalize.rs  classify.rs  reconcile.rs
@@ -145,9 +145,9 @@ src-tauri/
       mod.rs  config.rs  credentials.rs  plan.rs  manifest.rs  upload.rs  run.rs
 ```
 
-Aturan:
-- `commands/*` hanya memvalidasi dan memetakan. Logika ada di modul.
-- Satu file satu tanggung jawab; batas ukuran di §13.
+Rules:
+- `commands/*` only validate and map. Logic lives in modules.
+- One file, one responsibility; size limits in §13.
 
 ### 4.1 State
 ```rust
@@ -157,25 +157,25 @@ struct AppState {
 }
 struct VaultSession {
     info: VaultInfo,
-    root: PathBuf,                                   // path dari user
-    canonical_root: PathBuf,                         // hasil canonicalize saat open
-    write_lock: Mutex<()>,                           // satu kunci tulis (§8.4)
+    root: PathBuf,                                   // user-provided path
+    canonical_root: PathBuf,                         // canonicalized on open
+    write_lock: Mutex<()>,                           // single write lock (§8.4)
     self_writes: Mutex<SelfWrites>,                  // §8.4
-    cache: RwLock<NotesCache>,                       // catatan + folder yang diketahui (§9)
-    index: IndexHandle,                              // kanal ke thread indexer + koneksi baca (§10)
+    cache: RwLock<NotesCache>,                       // known notes + folders (§9)
+    index: IndexHandle,                              // channel to indexer thread + read connection (§10)
     watcher: WatcherHandle,                          // §9
     sync: SyncManager,                               // §11
 }
 ```
-- Command mengambil `Arc<VaultSession>` di awal (`NOT_FOUND`, pesan "vault is not open", bila tidak ada) dan memakainya sampai selesai. Jadi mengganti vault di tengah command aman: command lama tetap memakai sesi lamanya.
-- Setiap command yang menyentuh disk atau SQLite: `async fn` yang membungkus kerja blocking dengan `tauri::async_runtime::spawn_blocking`.
-- Mutex **tidak pernah** ditahan melewati `.await`. Urutan kunci bila perlu lebih dari satu: `write_lock` → `self_writes` → `cache`. Mutex yang ter-poison dipulihkan lewat helper `lock()` (bukan `unwrap`).
+- Commands clone `Arc<VaultSession>` at the start (`NOT_FOUND`, message "vault is not open", if absent) and use it until completion. Switching vaults mid-command is safe: the in-flight command finishes on its old session.
+- Every command touching disk or SQLite: `async fn` wrapping blocking work in `tauri::async_runtime::spawn_blocking`.
+- Mutexes are **never** held across `.await`. Lock order when multiple are needed: `write_lock` → `self_writes` → `cache`. Poisoned mutexes are recovered via a `lock()` helper (not `unwrap`).
 
 ---
 
-## 5. Error dan Pemetaan Tipe
+## 5. Errors and Type Mapping
 
-### 5.1 Error
+### 5.1 Errors
 ```rust
 #[derive(Serialize)] #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 enum IpcErrorCode { NotFound, Conflict, Exists, Denied, TooLarge, InvalidName, Io,
@@ -183,197 +183,197 @@ enum IpcErrorCode { NotFound, Conflict, Exists, Denied, TooLarge, InvalidName, I
 #[derive(Serialize)]
 struct IpcError { code: IpcErrorCode, message: String }
 ```
-- `AppError` (thiserror) punya `code()`; seluruh command mengembalikan `Result<T, IpcError>`.
-- `From<io::Error>`: `NotFound → NOT_FOUND`, `PermissionDenied → DENIED`, `AlreadyExists → EXISTS`, lainnya → `IO`.
-- `message`: Inggris, singkat, untuk debugging. **Tidak boleh** memuat path absolut, secret, atau URL bertanda tangan. UI memakai pemetaan kode di `FRONTEND.md` §15.2.
+- `AppError` (thiserror) has `code()`; all commands return `Result<T, IpcError>`.
+- `From<io::Error>`: `NotFound → NOT_FOUND`, `PermissionDenied → DENIED`, `AlreadyExists → EXISTS`, others → `IO`.
+- `message`: English, brief, for debugging. **Must not** contain absolute paths, secrets, or presigned URLs. UI uses the code mapping in `FRONTEND.md` §15.2.
 
 ### 5.2 Serde
-- Struct IPC: `#[serde(rename_all = "camelCase")]`.
-- Enum string: `FileEntry.kind` dan `VaultEvent.kind`/`origin` → `lowercase`; `SyncProgress.phase` dan `SyncResult.status` → `lowercase`; `SyncIssue.kind` → `snake_case`.
-- `mtime` dan sejenisnya: `i64` milidetik epoch. `size`: `u64` (aman di bawah 2^53 untuk JS).
-- `Settings` dan `Workspace` diperlakukan **tak tembus** (`serde_json::Value`); backend tidak mengubah, menambah, atau menghapus field (§7.3).
+- IPC structs: `#[serde(rename_all = "camelCase")]`.
+- String enums: `FileEntry.kind` and `VaultEvent.kind`/`origin` → `lowercase`; `SyncProgress.phase` and `SyncResult.status` → `lowercase`; `SyncIssue.kind` → `snake_case`.
+- `mtime` and similar timestamps: `i64` epoch milliseconds. `size`: `u64` (safe below 2^53 for JS).
+- `Settings` and `Workspace` are treated as **opaque** (`serde_json::Value`); the backend does not modify, add, or remove fields (§7.3).
 
 ---
 
-## 6. Path dan Validasi Nama (`vault/paths.rs`, `vault/names.rs`)
+## 6. Path and Name Validation (`vault/paths.rs`, `vault/names.rs`)
 
-### 6.1 Aturan path relatif (WAJIB)
-Fungsi `validate_rel(&str) -> Result<RelPath, AppError>` dijalankan di **setiap** command sebelum menyentuh disk. Root vault = string kosong `''`.
+### 6.1 Relative path rules (MUST)
+`validate_rel(&str) -> Result<RelPath, AppError>` runs in **every** command before touching disk. Vault root = empty string `''`.
 
-1. Normalisasi ke **NFC** dulu, baru divalidasi.
-2. Pemisah hanya `/`. Tolak `\`, awalan `/`, akhiran `/`, `//`, huruf kontrol (termasuk NUL), dan komponen kosong, `.`, atau `..` → `INVALID_NAME`.
-3. Tolak komponen yang **diawali `.`** (item tersembunyi dan `.kensidian` dicadangkan) → `INVALID_NAME`.
-4. Tolak karakter `< > : " | ? *` di komponen mana pun, nama perangkat Windows (`CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9`, `LPT1`–`LPT9`, tanpa memandang huruf besar-kecil dan dengan atau tanpa ekstensi), serta komponen yang berakhir `.` atau spasi. Aturan ini berlaku di **semua OS** agar vault portabel dan sama dengan validator frontend.
-5. Panjang komponen ≤ `NAME_MAX_CHARS` (255), total ≤ `PATH_MAX_CHARS` (1024).
-6. Catatan = file berekstensi `.md` (tanpa memandang huruf besar-kecil). Backend selalu membuat `.md` huruf kecil. Operasi pada file (`note_*`) yang path-nya tidak berakhir `.md` → `INVALID_NAME`.
+1. Normalize to **NFC** first, then validate.
+2. Separator is `/` only. Reject `\`, leading `/`, trailing `/`, `//`, control characters (including NUL), and empty, `.`, or `..` components → `INVALID_NAME`.
+3. Reject components **starting with `.`** (hidden items and `.kensidian` are reserved) → `INVALID_NAME`.
+4. Reject characters `< > : " | ? *` in any component, Windows device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9`, `LPT1`–`LPT9`, case-insensitive, with or without extension), and components ending in `.` or space. These rules apply on **all OSes** so vaults remain portable and match the frontend validator.
+5. Component length ≤ `NAME_MAX_CHARS` (255), total ≤ `PATH_MAX_CHARS` (1024).
+6. Note = file with `.md` extension (case-insensitive). Backend always creates lowercase `.md`. File operations (`note_*`) whose path does not end in `.md` → `INVALID_NAME`.
 
-### 6.2 Resolusi aman ke path absolut
+### 6.2 Safe resolution to absolute path
 `resolve(session, rel) -> PathBuf`:
-1. Gabungkan `canonical_root` dengan `rel`.
-2. Bila path ada: `canonicalize`, lalu pastikan `starts_with(canonical_root)`; bila tidak → `DENIED`.
-3. Bila path belum ada (membuat file/folder): `canonicalize` **leluhur terdekat yang ada**, pastikan `starts_with(canonical_root)`, lalu tempelkan sisa komponen.
-4. Item yang berupa symlink atau reparse point (Windows: atribut `FILE_ATTRIBUTE_REPARSE_POINT` lewat `std::os::windows::fs::MetadataExt`) **dilewati** pada listing, pemindaian, dan sinkron; operasi langsung pada item seperti itu → `DENIED`.
+1. Join `canonical_root` with `rel`.
+2. If path exists: `canonicalize`, then verify `starts_with(canonical_root)`; otherwise → `DENIED`.
+3. If path does not exist yet (creating file/folder): `canonicalize` the **nearest existing ancestor**, verify `starts_with(canonical_root)`, then append remaining components.
+4. Items that are symlinks or reparse points (Windows: `FILE_ATTRIBUTE_REPARSE_POINT` via `std::os::windows::fs::MetadataExt`) are **skipped** in listings, scans, and sync; direct operations on such items → `DENIED`.
 
-### 6.3 Path absolut → relatif
-Untuk event watcher: `strip_prefix(canonical_root)`, gabungkan komponen dengan `/`, NFC. Watcher didaftarkan pada `canonical_root` agar awalan path konsisten.
+### 6.3 Absolute → relative path
+For watcher events: `strip_prefix(canonical_root)`, join components with `/`, NFC. Watcher is registered on `canonical_root` so path prefixes stay consistent.
 
 ---
 
-## 7. Vault dan Penyimpanan Lokal
+## 7. Vault and Local Storage
 
-### 7.1 Siklus hidup vault
-`vault_open(path)` (urutan WAJIB):
-1. Validasi: path absolut, ada, direktori → `NOT_FOUND`/`DENIED`.
-2. Tutup sesi lama bila ada (batalkan sinkron, hentikan watcher, tutup indexer, checkpoint WAL, `forbid_directory` pada scope aset lama).
-3. Buat `.kensidian/` bila belum ada; hapus sisa file sementara `.*.kensidian-*.tmp` yang lebih tua dari 10 menit.
-4. Atur scope aset: `app.asset_protocol_scope().allow_directory(root, true)` lalu `forbid_directory(root/.kensidian, true)`.
-5. **Mulai watcher dahulu** (§9), lalu pindai vault (telusur + `stat`, tanpa membaca isi) untuk membangun `NotesCache` (catatan dan folder). Karena pemrosesan event idempoten, tidak ada perubahan yang terlewat di antara keduanya.
-6. Buka `index.db` dan kirim job `FullScan` ke thread indexer (latar belakang, §10).
-7. Catat ke daftar vault terbaru (§7.2), simpan sesi, kembalikan `VaultInfo`. `vault_open` **tidak** menunggu indeks selesai.
+### 7.1 Vault lifecycle
+`vault_open(path)` (MUST follow this order):
+1. Validate: absolute path, exists, is directory → `NOT_FOUND`/`DENIED`.
+2. Close old session if any (cancel sync, stop watcher, close indexer, checkpoint WAL, `forbid_directory` on old asset scope).
+3. Create `.kensidian/` if missing; delete leftover temp files `.*.kensidian-*.tmp` older than 10 minutes.
+4. Configure asset scope: `app.asset_protocol_scope().allow_directory(root, true)` then `forbid_directory(root/.kensidian, true)`.
+5. **Start watcher first** (§9), then scan vault (walk + `stat`, without reading contents) to build `NotesCache` (notes and folders). Because event processing is idempotent, no changes are missed between the two.
+6. Open `index.db` and send `FullScan` job to the indexer thread (background, §10).
+7. Record in recent vaults (§7.2), store session, return `VaultInfo`. `vault_open` **does not** wait for indexing to finish.
 
-`vault_create(parentPath, name)`: validasi `name` (aturan §6.1 butir 2–5, tanpa awalan `.`) → `INVALID_NAME`; buat folder dengan `create_dir` (`EXISTS` bila sudah ada); lalu jalankan `vault_open` untuk path itu.
+`vault_create(parentPath, name)`: validate `name` (§6.1 items 2–5, no leading `.`) → `INVALID_NAME`; create folder with `create_dir` (`EXISTS` if already present); then run `vault_open` for that path.
 
-`vault_close`: sama dengan langkah 2, lalu hapus sesi.
+`vault_close`: same as step 2, then clear session.
 
-`VaultInfo.name` = komponen terakhir path.
+`VaultInfo.name` = last path component.
 
-### 7.2 Lokasi data aplikasi (`app_data_dir()`)
-| File | Isi |
+### 7.2 App data location (`app_data_dir()`)
+| File | Contents |
 |---|---|
-| `settings.json` | `Settings` (global, tak tembus) |
-| `recent.json` | `VaultInfo[]` (path absolut), maks `RECENT_VAULTS_MAX` (10), terbaru dulu |
+| `settings.json` | `Settings` (global, opaque) |
+| `recent.json` | `VaultInfo[]` (absolute paths), max `RECENT_VAULTS_MAX` (10), newest first |
 
-- `vault_list_recent` mengembalikan isi `recent.json` apa adanya (tanpa menyaring yang sudah tidak ada).
-- `vault_get_current` mengembalikan entri pertama yang direktorinya **masih ada**, selain itu `null`. Perintah ini **tidak** membuka vault.
-- Saat vault dibuka: pindahkan ke depan, hapus duplikat berdasarkan path (di Windows tanpa memandang huruf besar-kecil), potong sampai 10.
+- `vault_list_recent` returns `recent.json` as-is (without filtering missing directories).
+- `vault_get_current` returns the first entry whose directory **still exists**, otherwise `null`. This command **does not** open the vault.
+- On vault open: move to front, deduplicate by path (case-insensitive on Windows), truncate to 10.
 
-### 7.3 Berkas di dalam `.kensidian/`
-| File | Isi | Ditulis oleh |
+### 7.3 Files inside `.kensidian/`
+| File | Contents | Written by |
 |---|---|---|
-| `config.json` | `{ "version": 1, "itemStyles": { path: ItemStyle } }` | `item_style_set` (di bawah kunci tulis) |
-| `workspace.json` | `Workspace` (tak tembus) | `workspace_save` (di bawah kunci tulis) |
-| `sync.json` | `{ "version": 1, "endpoint", "bucket", "prefix" }` | `sync_config_save` (di bawah kunci tulis) |
-| `sync-manifest.json` | manifest sinkron (§11.8) | hanya tugas sinkron |
-| `index.db` (+ `-wal`, `-shm`) | indeks SQLite | hanya thread indexer |
+| `config.json` | `{ "version": 1, "itemStyles": { path: ItemStyle } }` | `item_style_set` (under write lock) |
+| `workspace.json` | `Workspace` (opaque) | `workspace_save` (under write lock) |
+| `sync.json` | `{ "version": 1, "endpoint", "bucket", "prefix" }` | `sync_config_save` (under write lock) |
+| `sync-manifest.json` | sync manifest (§11.8) | sync task only |
+| `index.db` (+ `-wal`, `-shm`) | SQLite index | indexer thread only |
 
-Aturan penyimpanan JSON (`storage/json_store.rs`), berlaku untuk `settings_load`/`settings_save` dan `workspace_load`/`workspace_save`:
-- Semua tulisan **atomik** (§8.2).
-- `settings_save`/`workspace_save` menerima `serde_json::Value` objek JSON; ukuran maksimum `MAX_JSON_BYTES` (1 MiB) → `TOO_LARGE`.
-- `*_load`: file tidak ada → `null`. JSON rusak → ganti nama menjadi `{nama}.corrupt-{epochMs}.json`, kembalikan `null` (frontend memakai nilai bawaan). Simpan maksimal 3 file `corrupt`, hapus yang lebih lama.
-- `vault_config_load` bila `config.json` tidak ada atau rusak → `{ itemStyles: {} }` (yang rusak diganti nama seperti di atas).
+JSON storage rules (`storage/json_store.rs`), applying to `settings_load`/`settings_save` and `workspace_load`/`workspace_save`:
+- All writes are **atomic** (§8.2).
+- `settings_save`/`workspace_save` accept a `serde_json::Value` JSON object; max size `MAX_JSON_BYTES` (1 MiB) → `TOO_LARGE`.
+- `*_load`: missing file → `null`. Corrupt JSON → rename to `{name}.corrupt-{epochMs}.json`, return `null` (frontend uses defaults). Keep at most 3 `corrupt` files, delete older ones.
+- `vault_config_load` when `config.json` is missing or corrupt → `{ itemStyles: {} }` (corrupt file renamed as above).
 
 ### 7.4 `item_style_set(path, style)`
-- Dijalankan di bawah kunci tulis.
-- `style = null`: hapus key `path` (tanpa cek keberadaan, agar key usang bisa dibersihkan).
-- `style != null`: `path` harus `''` atau path yang ada (`NOT_FOUND` bila tidak). `icon.set` ∈ {`lucide`, `fa-brands`}; `icon.name` cocok `^[a-z0-9-]{1,64}$`; `color` salah satu dari 9 nilai `IconColor`. Selain itu → `INVALID_NAME`.
-- Migrasi key (dalam kunci yang sama dengan operasi file): `fs_rename(from, to)`: key `from` → `to`, key berawalan `from/` → `to/` + sisanya. `fs_delete(path)`: hapus key `path` dan semua yang berawalan `path/`.
-- Rename atau hapus dari luar aplikasi tidak memigrasikan key; key usang tidak berbahaya dan dibersihkan lewat `item_style_set(path, null)`.
+- Runs under write lock.
+- `style = null`: remove key `path` (without checking existence, so stale keys can be cleaned up).
+- `style != null`: `path` must be `''` or an existing path (`NOT_FOUND` otherwise). `icon.set` ∈ {`lucide`, `fa-brands`}; `icon.name` matches `^[a-z0-9-]{1,64}$`; `color` is one of the 9 `IconColor` values. Otherwise → `INVALID_NAME`.
+- Key migration (under the same lock as the file operation): `fs_rename(from, to)`: key `from` → `to`, keys prefixed with `from/` → `to/` + remainder. `fs_delete(path)`: delete key `path` and all keys prefixed with `path/`.
+- External renames or deletes do not migrate keys; stale keys are harmless and cleaned up via `item_style_set(path, null)`.
 
 ---
 
-## 8. Operasi File dan Penulisan
+## 8. File Operations and Writing
 
-### 8.1 Pola umum command
-1. Ambil sesi (§4.1). 2. `validate_rel` semua path (§6). 3. Operasi tulis: ambil `write_lock`. 4. Kerjakan di `spawn_blocking`. 5. Petakan error (§5).
+### 8.1 Common command pattern
+1. Acquire session (§4.1). 2. `validate_rel` all paths (§6). 3. Write operations: acquire `write_lock`. 4. Execute in `spawn_blocking`. 5. Map errors (§5).
 
-### 8.2 Penulisan atomik (`storage/atomic.rs`)
+### 8.2 Atomic write (`storage/atomic.rs`)
 `atomic_write(target, bytes, precheck)`:
-1. Buat file sementara di **folder yang sama**: `.{nama}.kensidian-{pid}-{counter}.tmp` (diawali `.`, jadi diabaikan watcher dan listing).
-2. Tulis seluruh byte, `sync_all()`.
-3. Jalankan `precheck` (mis. pengecekan mtime, §8.3) — gagal → hapus file sementara, kembalikan error.
-4. `std::fs::rename(temp, target)` (menggantikan target; di Windows `rename` Rust menimpa file yang ada).
-5. Bila langkah mana pun gagal → hapus file sementara; target **tidak berubah**.
-6. Windows: `rename` bisa gagal sesaat karena antivirus atau pengindeks (`PermissionDenied`/sharing violation). Ulangi hingga 3 kali dengan jeda 20, 50, 100 ms sebelum menyerah (`DENIED` atau `IO`).
+1. Create temp file in the **same folder**: `.{name}.kensidian-{pid}-{counter}.tmp` (starts with `.`, so ignored by watcher and listings).
+2. Write all bytes, `sync_all()`.
+3. Run `precheck` (e.g., mtime check, §8.3) — on failure → delete temp file, return error.
+4. `std::fs::rename(temp, target)` (replaces target; on Windows Rust's `rename` overwrites existing files).
+5. If any step fails → delete temp file; target **remains unchanged**.
+6. Windows: `rename` can fail transiently due to antivirus or indexer (`PermissionDenied`/sharing violation). Retry up to 3 times with 20, 50, 100 ms delays before giving up (`DENIED` or `IO`).
 
-### 8.3 Perilaku per command
-| Command | Perilaku |
+### 8.3 Per-command behavior
+| Command | Behavior |
 |---|---|
-| `fs_list_dir(path)` | `read_dir`; kembalikan folder dan file `.md` (bukan symlink, tidak diawali `.`); `mtime`/`size` dari `metadata` (folder: `size = 0`). Bukan direktori atau tidak ada → `NOT_FOUND`. Nama dikembalikan apa adanya dari disk |
-| `vault_list_notes` | dari `NotesCache` (tanpa membaca disk) → `NoteRef[]` |
-| `note_read(path)` | `metadata`: `size > MAX_NOTE_BYTES` (10 MiB) → `TOO_LARGE` sebelum membaca; baca byte, UTF-8 tidak valid → `IO`; BOM UTF-8 di awal dibuang. Isi **tidak** dinormalisasi (CRLF tetap) |
-| `note_write(path, content, expectedMtime)` | di bawah kunci: file harus ada (`NOT_FOUND`; "Simpan ulang" memakai `note_create`); `content > 10 MiB` → `TOO_LARGE`; daftarkan sidik jari ke `self_writes` (§8.4); `atomic_write` dengan `precheck` = baca mtime file asli tepat sebelum rename dan bandingkan dengan `expectedMtime` (milidetik) → beda = `CONFLICT`; kembalikan `{ mtime }` hasil `stat` file akhir. Byte ditulis persis seperti diterima |
-| `note_create(path, content?)` | di bawah kunci: `EXISTS` bila ada; buat folder induk (`create_dir_all`, tiap komponen sudah tervalidasi); `atomic_write`; daftarkan sidik jari dan token `create`; kembalikan `{ mtime }` |
-| `fs_create_folder(path)` | di bawah kunci: `EXISTS` bila ada; `create_dir_all`; token `create` |
-| `fs_rename(from, to)` | di bawah kunci: `from` harus ada; `to` tidak boleh ada (`EXISTS`), **kecuali** perbedaan hanya huruf besar-kecil pada entri yang sama. Catatan harus tetap `.md`. Memindahkan folder ke dalam turunannya sendiri → `INVALID_NAME`. `std::fs::rename`; token `rename`; migrasi key ikon (§7.4); cache dan indeks diperbarui lewat event watcher (§9), bukan oleh command |
-| `fs_delete(path, toTrash)` | di bawah kunci: root (`''`) atau `.kensidian` → `DENIED`. `toTrash = true`: `trash::delete`; **bila gagal → `IO`, tidak pernah jatuh ke hapus permanen diam-diam**. `toTrash = false`: `remove_file`/`remove_dir_all`. Token `delete`; hapus key ikon |
-| `reveal_in_file_manager(path)` | `resolve` lalu `tauri_plugin_opener::reveal_item_in_dir`; tidak ada → `NOT_FOUND` |
+| `fs_list_dir(path)` | `read_dir`; return folders and `.md` files (not symlinks, not starting with `.`); `mtime`/`size` from `metadata` (folders: `size = 0`). Not a directory or missing → `NOT_FOUND`. Names returned as-is from disk |
+| `vault_list_notes` | from `NotesCache` (no disk read) → `NoteRef[]` |
+| `note_read(path)` | `metadata`: `size > MAX_NOTE_BYTES` (10 MiB) → `TOO_LARGE` before reading; read bytes, invalid UTF-8 → `IO`; strip leading UTF-8 BOM. Contents are **not** normalized (CRLF preserved) |
+| `note_write(path, content, expectedMtime)` | under lock: file must exist (`NOT_FOUND`; "Save As" uses `note_create`); `content > 10 MiB` → `TOO_LARGE`; register fingerprint in `self_writes` (§8.4); `atomic_write` with `precheck` = read original file's mtime right before rename and compare with `expectedMtime` (ms) → mismatch = `CONFLICT`; return `{ mtime }` from `stat` of final file. Bytes written verbatim as received |
+| `note_create(path, content?)` | under lock: `EXISTS` if present; create parent folders (`create_dir_all`, each component already validated); `atomic_write`; register fingerprint and `create` token; return `{ mtime }` |
+| `fs_create_folder(path)` | under lock: `EXISTS` if present; `create_dir_all`; `create` token |
+| `fs_rename(from, to)` | under lock: `from` must exist; `to` must not exist (`EXISTS`), **unless** differing only in case on the same entry. Notes must remain `.md`. Moving a folder into its own descendant → `INVALID_NAME`. `std::fs::rename`; `rename` token; migrate icon keys (§7.4); cache and index are updated via watcher events (§9), not by the command |
+| `fs_delete(path, toTrash)` | under lock: root (`''`) or `.kensidian` → `DENIED`. `toTrash = true`: `trash::delete`; **if it fails → `IO`, never silently fall back to permanent delete**. `toTrash = false`: `remove_file`/`remove_dir_all`. `delete` token; remove icon keys |
+| `reveal_in_file_manager(path)` | `resolve` then `tauri_plugin_opener::reveal_item_in_dir`; missing → `NOT_FOUND` |
 
-### 8.4 Kunci tulis dan `self_writes` (inti anti-race)
-- `write_lock` adalah satu `Mutex<()>` per sesi. Semua command tulis (§12.6 butir 1) menahannya selama seluruh operasi; command baca tidak.
+### 8.4 Write lock and `self_writes` (anti-race core)
+- `write_lock` is a single `Mutex<()>` per session. All write commands (§12.6 item 1) hold it for the entire operation; read commands do not.
 - `SelfWrites`:
   ```rust
-  struct Fingerprint { size: u64, hash: u64 }            // hash isi: std::hash::DefaultHasher
+  struct Fingerprint { size: u64, hash: u64 }            // content hash: std::hash::DefaultHasher
   struct SelfWrites {
-      files: HashMap<String, (Fingerprint, Instant)>,    // path → sidik jari tulisan kita
-      ops: Vec<(OpKind, String, Option<String>, Instant)>, // token create/rename/delete sekali pakai
+      files: HashMap<String, (Fingerprint, Instant)>,    // path → our write fingerprint
+      ops: Vec<(OpKind, String, Option<String>, Instant)>, // one-shot create/rename/delete tokens
   }
   ```
-- **Urutan WAJIB di dalam kunci**: (1) hitung sidik jari konten, (2) daftarkan ke `files`/`ops`, (3) baru `rename`/operasi disk. Dengan begitu watcher tidak pernah melihat event sebelum catatan terdaftar.
-- TTL `SELF_WRITE_TTL_MS` = 5000. Entri kedaluwarsa dibuang setiap kali menambah entri dan setiap watcher melepas batch.
-- Penggunaan oleh watcher: §9.5.
+- **MUST order inside lock**: (1) compute content fingerprint, (2) register in `files`/`ops`, (3) then `rename`/disk operation. This ensures the watcher never sees an event before the record is registered.
+- TTL `SELF_WRITE_TTL_MS` = 5000. Expired entries are pruned on every insert and whenever the watcher flushes a batch.
+- Usage by watcher: §9.5.
 
 ---
 
-## 9. Watcher dan Event
+## 9. Watcher and Events
 
 ### 9.1 Pipeline
-`notify-debouncer-full` (timeout `WATCH_DEBOUNCE_MS` = 100 ms, rekursif pada `canonical_root`) → handler mengirim batch lewat `std::sync::mpsc` ke satu **thread pekerja event** → normalisasi → turunkan jenis event → klasifikasi `origin` → perbarui `NotesCache` → kirim job ke indexer → emit `vault:changed`.
-Handler debouncer tidak boleh melakukan kerja berat (hanya meneruskan).
+`notify-debouncer-full` (timeout `WATCH_DEBOUNCE_MS` = 100 ms, recursive on `canonical_root`) → handler sends batch over `std::sync::mpsc` to a single **event worker thread** → normalize → derive event kind → classify `origin` → update `NotesCache` → send job to indexer → emit `vault:changed`.
+The debouncer handler must do no heavy work (forward only).
 
-### 9.2 Normalisasi dan filter
-Event dibuang bila path: berada di dalam atau sama dengan `.kensidian`, memiliki komponen berawalan `.`, atau (untuk file) bukan `.md`. Path diubah menjadi relatif NFC (§6.3). File sementara `.*.tmp` sudah tersaring oleh aturan `.`.
+### 9.2 Normalization and filtering
+Events are dropped if the path: is inside or equal to `.kensidian`, has a component starting with `.`, or (for files) is not `.md`. Paths are converted to relative NFC (§6.3). Temp files `.*.tmp` are already filtered by the `.` rule.
 
-### 9.3 Menurunkan jenis event (cache sebagai kebenaran)
-Jenis dari `notify` hanya petunjuk **path mana yang tersentuh**. Jenis akhir ditentukan dari `NotesCache` dan keadaan disk saat ini (`symlink_metadata`):
+### 9.3 Deriving event kind (cache as truth)
+The kind from `notify` is only a hint of **which path was touched**. Final kind is determined from `NotesCache` and current disk state (`symlink_metadata`):
 
-| Ada di disk | Ada di cache | Hasil |
+| On disk | In cache | Result |
 |---|---|---|
-| ya | tidak | `create` |
-| ya | ya | `modify` (hanya file; `modify` pada folder dibuang) |
-| tidak | ya | `delete` |
-| tidak | tidak | dibuang |
+| yes | no | `create` |
+| yes | yes | `modify` (files only; folder `modify` is dropped) |
+| no | yes | `delete` |
+| no | no | dropped |
 
-- **Rename**: pasangan `from → to` dari debouncer (`RenameMode::Both`). Bila `from` ada di cache dan `to` ada di disk dan belum di cache → event `rename` (satu event untuk folder) dan cache diperbarui (untuk folder: semua key turunan berpindah awalan). Pasangan tidak lengkap diperlakukan sebagai `delete` + `create`.
-- **Folder baru dari luar** (mis. salinan folder berisi file): saat `create` folder, pindai subpohonnya, tambahkan semua catatan dan folder ke cache, dan emit `create` untuk folder serta tiap catatan di dalamnya.
-- **Folder dihapus**: satu event `delete` untuk folder; semua key turunan dibuang dari cache.
+- **Rename**: `from → to` pair from debouncer (`RenameMode::Both`). If `from` is in cache and `to` is on disk and not in cache → `rename` event (single event for a folder) and cache is updated (for folders: all descendant keys move prefix). Incomplete pairs are treated as `delete` + `create`.
+- **New external folder** (e.g., copied folder containing files): on folder `create`, walk its subtree, add all notes and folders to cache, and emit `create` for the folder and each note inside.
+- **Deleted folder**: single `delete` event for the folder; all descendant keys removed from cache.
 
 ### 9.4 Emit
-Batch dikirim sebagai `vault:changed` dengan `VaultEvent[]`, dipecah per `EVENT_CHUNK_SIZE` (500) event. Setiap batch urutannya konsisten dengan urutan pemrosesan. Cache dan indexer diperbarui **sebelum** emit.
+Batches are emitted as `vault:changed` with `VaultEvent[]`, chunked per `EVENT_CHUNK_SIZE` (500) events. Each batch preserves processing order. Cache and indexer are updated **before** emit.
 
-### 9.5 Klasifikasi `origin` (race-free)
-Dilakukan saat batch dilepas (bukan saat event mentah datang):
-1. `create`/`modify` pada file `P`: bila `self_writes.files[P]` ada dan belum kedaluwarsa, hitung sidik jari file **saat ini**; **sama** → `self` (entri dihapus); **beda atau tidak ada entri** → `external`.
-2. `create`/`delete`/`rename` (file atau folder) yang punya token `(jenis, path[, to])` belum kedaluwarsa → `self` (token dikonsumsi **sekali**); selain itu `external`.
-3. Konsekuensi: tulisan luar yang menyusul tulisan aplikasi (isi beda) tidak pernah salah ditandai `self`. Tulisan luar dengan isi identik dianggap `self` (tidak berbahaya: isinya sama).
+### 9.5 `origin` classification (race-free)
+Performed when flushing a batch (not when raw events arrive):
+1. `create`/`modify` on file `P`: if `self_writes.files[P]` exists and is unexpired, compute **current** file fingerprint; **match** → `self` (entry removed); **mismatch or no entry** → `external`.
+2. `create`/`delete`/`rename` (file or folder) with an unexpired `(kind, path[, to])` token → `self` (token consumed **once**); otherwise `external`.
+3. Consequence: an external write following an app write (different content) is never misclassified as `self`. An external write with identical content is treated as `self` (harmless: content is the same).
 
-### 9.6 Status dan pemulihan
-- `vault:watching` = `true` setelah watcher aktif.
-- Error watcher atau overflow: emit `vault:watching = false`, jalankan **reconcile** (`watcher/reconcile.rs`): pindai ulang vault, bandingkan dengan cache, hasilkan event `create`/`modify`/`delete` sintetis (`origin: external`; `modify` bila `mtime` atau `size` beda), lalu coba pasang ulang watcher; berhasil → `vault:watching = true`.
-- Watcher dan pekerja berhenti saat sesi ditutup (drop).
+### 9.6 Status and recovery
+- `vault:watching` = `true` once watcher is active.
+- Watcher error or overflow: emit `vault:watching = false`, run **reconcile** (`watcher/reconcile.rs`): rescan vault, compare with cache, emit synthetic `create`/`modify`/`delete` events (`origin: external`; `modify` if `mtime` or `size` differs), then attempt to reattach watcher; on success → `vault:watching = true`.
+- Watcher and worker stop when the session closes (drop).
 
 ---
 
-## 10. Indeks, Pencarian, dan Backlink
+## 10. Index, Search, and Backlinks
 
-### 10.1 Berkas dan versi
-`.kensidian/index.db`, `PRAGMA user_version = 1`. Versi berbeda atau file rusak → hapus `index.db`, `-wal`, `-shm`, lalu bangun ulang. Indeks hanyalah cache.
+### 10.1 File and version
+`.kensidian/index.db`, `PRAGMA user_version = 1`. Version mismatch or corrupt file → delete `index.db`, `-wal`, `-shm`, and rebuild. The index is strictly a cache.
 
-### 10.2 Skema
+### 10.2 Schema
 ```sql
 CREATE TABLE notes (
   id INTEGER PRIMARY KEY,
   path TEXT NOT NULL UNIQUE,
-  name_lower TEXT NOT NULL,           -- nama tanpa .md, huruf kecil, NFC
+  name_lower TEXT NOT NULL,           -- name without .md, lowercase, NFC
   mtime INTEGER NOT NULL,
   size INTEGER NOT NULL,
-  indexed INTEGER NOT NULL DEFAULT 0  -- 1 = isi sudah diindeks
+  indexed INTEGER NOT NULL DEFAULT 0  -- 1 = content indexed
 );
 CREATE INDEX notes_name ON notes(name_lower);
 
 CREATE TABLE lines (
   id INTEGER PRIMARY KEY,
   note_id INTEGER NOT NULL,
-  line INTEGER NOT NULL,              -- 1-based, menghitung baris kosong
+  line INTEGER NOT NULL,              -- 1-based, counting blank lines
   text TEXT NOT NULL
 );
 CREATE INDEX lines_note ON lines(note_id);
@@ -399,26 +399,26 @@ CREATE TABLE links (
 CREATE INDEX links_target ON links(target_name);
 CREATE INDEX links_note ON links(note_id);
 ```
-- Tidak memakai foreign key atau `ON DELETE CASCADE`. Penghapusan **eksplisit** di dalam satu transaksi: `DELETE FROM lines WHERE note_id = ?` (memicu `lines_ad`), `DELETE FROM links WHERE note_id = ?`, lalu baris `notes`.
-- Pencarian memakai tokenizer `unicode61`: cocok per kata dengan awalan, **tidak** mencocokkan potongan di tengah kata (mis. "ana" tidak menemukan "banana"). Ini batasan v1 (§18.2).
+- No foreign keys or `ON DELETE CASCADE`. **Explicit** deletion in a single transaction: `DELETE FROM lines WHERE note_id = ?` (triggers `lines_ad`), `DELETE FROM links WHERE note_id = ?`, then the `notes` row.
+- Search uses the `unicode61` tokenizer: matches per word with prefix, **does not** match mid-word substrings (e.g., "ana" does not match "banana"). This is a v1 limitation (§18.2).
 
-### 10.3 Koneksi dan pragma
-- Dua koneksi: **penulis** (dimiliki thread indexer) dan **pembaca** (`Mutex<Connection>`, dipakai `search_query`/`backlinks_*` di `spawn_blocking`).
-- Pragma: `journal_mode=WAL`, `synchronous=NORMAL`, `cache_size=-8192` (8 MiB), `mmap_size=0`, `busy_timeout=2000`. Saat sesi ditutup: `PRAGMA wal_checkpoint(TRUNCATE)`.
+### 10.3 Connections and pragmas
+- Two connections: **writer** (owned by indexer thread) and **reader** (`Mutex<Connection>`, used by `search_query`/`backlinks_*` in `spawn_blocking`).
+- Pragmas: `journal_mode=WAL`, `synchronous=NORMAL`, `cache_size=-8192` (8 MiB), `mmap_size=0`, `busy_timeout=2000`. On session close: `PRAGMA wal_checkpoint(TRUNCATE)`.
 
-### 10.4 Thread indexer (satu-satunya penulis)
-- Satu thread memblokir pada kanal `IndexJob`: `FullScan`, `Upsert(path)`, `Remove(path)`, `RemovePrefix(dir)`, `RenamePath{from,to}`, `RenamePrefix{from,to}`, `Shutdown`. Sumber job hanya: `vault_open` (`FullScan`) dan pemroses event watcher (§9). **Command tidak menulis indeks.**
-- `FullScan`: bandingkan `NotesCache` dengan tabel `notes`. Catatan baru atau `(mtime, size)` berbeda → `Upsert`; baris tanpa pasangan di cache → hapus.
-- `Upsert(path)`: `stat`; baca isi (lewati bila `size > INDEX_MAX_NOTE_BYTES` = 5 MiB: baris `notes` tetap ada dengan `indexed = 0`); satu transaksi: hapus `lines`/`links` lama, sisipkan baris baru, set `indexed = 1`.
-- Baris yang diindeks: pecah di `\n` (buang `\r` akhir), lewati baris kosong atau hanya spasi, potong ke `INDEX_MAX_LINE_CHARS` (2000) karakter. Frontmatter ikut diindeks.
-- `RenamePrefix`: `UPDATE notes SET path = ?to || substr(path, length(?from) + 1) WHERE substr(path, 1, length(?from) + 1) = ?from || '/'` (tanpa `LIKE`, karena `%` dan `_` valid di nama file). `name_lower` tidak berubah pada rename folder.
-- Event `index:status`: `{ indexing: true }` saat antrean tidak kosong, `{ indexing: false }` setelah kosong (ditunda 150 ms agar tidak berkedip).
+### 10.4 Indexer thread (single writer)
+- One thread blocking on `IndexJob` channel: `FullScan`, `Upsert(path)`, `Remove(path)`, `RemovePrefix(dir)`, `RenamePath{from,to}`, `RenamePrefix{from,to}`, `Shutdown`. Job sources are only: `vault_open` (`FullScan`) and the watcher event processor (§9). **Commands never write to the index.**
+- `FullScan`: compare `NotesCache` with `notes` table. New notes or changed `(mtime, size)` → `Upsert`; rows without a cache match → delete.
+- `Upsert(path)`: `stat`; read content (skip if `size > INDEX_MAX_NOTE_BYTES` = 5 MiB: `notes` row remains with `indexed = 0`); single transaction: delete old `lines`/`links`, insert new rows, set `indexed = 1`.
+- Indexed lines: split on `\n` (strip trailing `\r`), skip empty or whitespace-only lines, truncate to `INDEX_MAX_LINE_CHARS` (2000) chars. Frontmatter is indexed.
+- `RenamePrefix`: `UPDATE notes SET path = ?to || substr(path, length(?from) + 1) WHERE substr(path, 1, length(?from) + 1) = ?from || '/'` (no `LIKE`, since `%` and `_` are valid in filenames). `name_lower` does not change on folder rename.
+- `index:status` event: `{ indexing: true }` when queue is non-empty, `{ indexing: false }` when empty (debounced 150 ms to prevent flicker).
 
 ### 10.5 `search_query(query, caseSensitive, limit)`
-1. `limit` dijepit ke 1..=`SEARCH_MAX_LIMIT` (500). Query kosong setelah `trim` → `[]`.
-2. Tokenisasi: pecah di spasi Unicode; teks dalam tanda kutip ganda menjadi **satu frasa**. Maksimal `SEARCH_MAX_TERMS` (10) token; sisanya diabaikan.
-3. Ekspresi FTS5: tiap token dibungkus `"..."` (tanda kutip di dalamnya digandakan); token **terakhir yang bukan frasa** ditambah `*` (awalan). Token digabung dengan spasi (AND implisit). Contoh: `foo bar` → `"foo" "bar"*`.
-4. Pola kueri (harus lolos uji asap §16):
+1. Clamp `limit` to 1..=`SEARCH_MAX_LIMIT` (500). Empty query after `trim` → `[]`.
+2. Tokenize: split on Unicode whitespace; double-quoted text becomes **one phrase**. Max `SEARCH_MAX_TERMS` (10) tokens; excess ignored.
+3. FTS5 expression: wrap each token in `"..."` (doubling internal quotes); append `*` (prefix) to the **last non-phrase token**. Join tokens with spaces (implicit AND). Example: `foo bar` → `"foo" "bar"*`.
+4. Query pattern (must pass §16 smoke test):
    ```sql
    SELECT n.path, l.line, l.text
    FROM lines_fts JOIN lines l ON l.id = lines_fts.rowid JOIN notes n ON n.id = l.note_id
@@ -426,141 +426,140 @@ CREATE INDEX links_note ON links(note_id);
    ORDER BY lines_fts.rank, n.path, l.line
    LIMIT ?2
    ```
-5. `caseSensitive = true`: ambil `min(limit × 5, 2000)` baris, lalu buang yang barisnya tidak memuat **semua** token sebagai substring dengan huruf besar-kecil persis; potong ke `limit`.
-6. Setiap hasil menjadi `SearchHit { path, name, line, snippet, ranges }`; `name` = nama file tanpa `.md`. Selama indeks belum selesai, hasil bisa belum lengkap (frontend diberi tahu lewat `index:status`).
+5. `caseSensitive = true`: fetch `min(limit × 5, 2000)` rows, filter out rows not containing **all** tokens as exact-case substrings; truncate to `limit`.
+6. Each result becomes `SearchHit { path, name, line, snippet, ranges }`; `name` = filename without `.md`. While indexing is in progress, results may be incomplete (frontend is notified via `index:status`).
 
-### 10.6 Snippet dan `ranges` (`index/snippet.rs`)
-- Kerjakan pada `Vec<char>` baris. Pencocokan tak peka huruf memakai `simple_lower(c)`: `c.to_lowercase()` bila hasilnya tepat satu karakter, selain itu `c` (menjaga indeks tetap sejajar).
-- Rentang kecocokan = semua kemunculan tiap token (tanpa awalan khusus, substring biasa). Karena FTS mengabaikan diakritik, baris bisa cocok tanpa rentang (mis. `cafe` ↔ `café`): `ranges` kosong, tidak apa-apa.
-- Bila panjang baris ≤ `SNIPPET_MAX_CHARS` (200) setelah `trim` → seluruh baris. Selain itu jendela 200 karakter yang memuat rentang pertama, dimulai 40 karakter sebelum rentang (dijepit), dengan `…` di awal/akhir yang terpotong.
-- `ranges` adalah offset **UTF-16 code unit** (indeks string JavaScript) **di dalam `snippet` akhir**, termasuk `…` di awal, setengah terbuka `[mulai, akhir)`. Hitung dari awalan jumlah `char::len_utf16()`.
+### 10.6 Snippets and `ranges` (`index/snippet.rs`)
+- Operate on `Vec<char>` of the line. Case-insensitive matching uses `simple_lower(c)`: `c.to_lowercase()` if it yields a single char, otherwise `c` (keeps indices aligned).
+- Match ranges = all occurrences of each token (no special prefix handling, plain substring). Because FTS ignores diacritics, a line can match without ranges (e.g., `cafe` ↔ `café`): empty `ranges` is fine.
+- If line length ≤ `SNIPPET_MAX_CHARS` (200) after `trim` → full line. Otherwise a 200-char window containing the first range, starting 40 chars before the range (clamped), with `…` at truncated start/end.
+- `ranges` are **UTF-16 code unit** offsets (JS string indices) **inside the final `snippet`**, including leading `…`, half-open `[start, end)`. Computed from prefix sum of `char::len_utf16()`.
 
-### 10.7 Ekstraksi tautan (`index/links.rs`)
-Pemindai tulisan tangan per baris (tanpa `regex`):
-1. Abaikan baris di dalam blok kode berpagar (baris yang diawali ≤ 3 spasi lalu ``` atau `~~~`, sampai penutup sejenis) dan teks di dalam kode inline (`` `...` ``).
-2. Cari `[[ ... ]]` dalam satu baris, juga `![[ ... ]]` (embed dihitung sebagai tautan).
-3. Isi tautan → target: potong di `|` pertama (alias), lalu di `#` pertama (heading/blok), `trim`. Kosong (mis. `[[#Judul]]`) → abaikan.
-4. `target_norm` = NFC, ganti `\` dengan `/`, buang akhiran `.md` (tanpa memandang huruf besar-kecil), huruf kecil. `target_name` = segmen terakhir `target_norm`.
-5. `context` = baris yang di-`trim`, dipotong 200 karakter dengan `…`.
+### 10.7 Link extraction (`index/links.rs`)
+Hand-written per-line scanner (no `regex`):
+1. Ignore lines inside fenced code blocks (lines starting with ≤ 3 spaces then ``` or `~~~`, until matching fence) and text inside inline code (`` `...` ``).
+2. Find `[[ ... ]]` on a single line, including `![[ ... ]]` (embeds count as links).
+3. Link content → target: cut at first `|` (alias), then at first `#` (heading/block), `trim`. Empty (e.g., `[[#Heading]]`) → ignore.
+4. `target_norm` = NFC, replace `\` with `/`, strip `.md` suffix (case-insensitive), lowercase. `target_name` = last segment of `target_norm`.
+5. `context` = trimmed line, truncated to 200 chars with `…`.
 
-### 10.8 Resolusi tautan dan backlink (`index/resolve.rs`)
-Aturan resolusi sama dengan frontend: cocokkan nama (tanpa `.md`, tak peka huruf besar-kecil) atau path relatif.
-1. **Kandidat** untuk tautan `L` dari sumber `S`: semua catatan `N` dengan `N.name_lower = L.target_name` dan (`L.target_norm` tidak mengandung `/`, **atau** path `N` tanpa `.md` huruf kecil sama dengan `L.target_norm`, **atau** berakhir dengan `/` + `L.target_norm`).
-2. **Pilih**: kandidat yang foldernya sama dengan folder `S`; bila tidak ada, path terpendek (jumlah karakter); bila seri, urut leksikografis path.
-3. `backlinks_get(P)`: ambil `links` dengan `target_name = nama_lower(P)`; untuk tiap tautan hitung resolusi dari sumbernya; simpan bila hasilnya `P` dan sumber ≠ `P` (tautan ke diri sendiri tidak dihitung). Satu `BacklinkRef` per kemunculan, urut path sumber lalu `line`. `P` tidak dikenal → `[]`.
-4. `backlinks_count(P)`: jumlah **catatan sumber berbeda** dari hasil yang sama.
+### 10.8 Link resolution and backlinks (`index/resolve.rs`)
+Resolution rules match frontend: match by name (without `.md`, case-insensitive) or relative path.
+1. **Candidates** for link `L` from source `S`: all notes `N` with `N.name_lower = L.target_name` and (`L.target_norm` contains no `/`, **or** `N`'s path without `.md` lowercase equals `L.target_norm`, **or** ends with `/` + `L.target_norm`).
+2. **Pick**: candidate in the same folder as `S`; if none, shortest path (char count); on tie, lexicographical path order.
+3. `backlinks_get(P)`: fetch `links` with `target_name = lower_name(P)`; for each link resolve from its source; keep if it resolves to `P` and source ≠ `P` (self-links excluded). One `BacklinkRef` per occurrence, ordered by source path then `line`. Unknown `P` → `[]`.
+4. `backlinks_count(P)`: count of **distinct source notes** from the same result.
 
 ---
 
-## 11. Cadangan Cloudflare R2
+## 11. Cloudflare R2 Backup
 
-### 11.1 Cakupan v1
-| Ya | Tidak (v1) |
+### 11.1 v1 Scope
+| Yes | No (v1) |
 |---|---|
-| Unggah satu arah lokal → R2, **hanya saat user menekan tombol** | Sinkron otomatis, terjadwal, atau saat menutup aplikasi |
-| Hanya mengunggah file baru atau yang berubah | Pemulihan (unduh) di dalam aplikasi |
-| Melanjutkan setelah terputus (manifest) | Menghapus objek di R2 saat file dihapus atau diganti nama di lokal |
-| Semua file non-tersembunyi (catatan, gambar, lampiran) + `.kensidian/config.json` | Unggah multi-bagian (file > 100 MiB dilewati) |
-| Pembatalan kapan saja | Enkripsi di sisi klien |
+| One-way upload local → R2, **only when user clicks button** | Automatic, scheduled, or on-close sync |
+| Upload only new or changed files | In-app restore (download) |
+| Resume after interruption (manifest) | Deleting objects in R2 when files are deleted/renamed locally |
+| All non-hidden files (notes, images, attachments) + `.kensidian/config.json` | Multipart upload (files > 100 MiB are skipped) |
+| Cancel anytime | Client-side encryption |
 
-Karena objek tidak pernah dihapus, file yang dihapus atau diganti nama di lokal tetap ada di R2 (aman sebagai cadangan, tetapi bucket bisa menyimpan salinan lama). Struktur kunci objek mencerminkan struktur vault, jadi pemulihan manual cukup menyalin balik dari dashboard R2 atau alat S3 seperti rclone.
+Because objects are never deleted, locally deleted or renamed files remain in R2 (safe as backup, though the bucket may retain old copies). Object keys mirror the vault structure, so manual restore is simply copying back from the R2 dashboard or an S3 tool like rclone.
 
-### 11.2 Persiapan di sisi Cloudflare (dilakukan user, nama menu bisa berubah)
-1. Buat bucket R2 (privat).
-2. Buat API token R2 dengan izin **Object Read & Write**, dibatasi ke bucket itu.
-3. Salin: endpoint S3 (`https://<ACCOUNT_ID>.r2.cloudflarestorage.com`), **Access Key ID**, dan **Secret Access Key** (hanya ditampilkan sekali).
-4. Isi di Pengaturan > Cadangan (`FRONTEND.md` §7.15).
+### 11.2 Cloudflare-side setup (done by user, menu names may vary)
+1. Create an R2 bucket (private).
+2. Create an R2 API token with **Object Read & Write** permission, scoped to that bucket.
+3. Copy: S3 endpoint (`https://<ACCOUNT_ID>.r2.cloudflarestorage.com`), **Access Key ID**, and **Secret Access Key** (shown only once).
+4. Enter in Settings > Backup (`FRONTEND.md` §7.15).
 
-### 11.3 Konfigurasi dan kredensial
-- **Non-rahasia** per vault di `.kensidian/sync.json`: `endpoint`, `bucket`, `prefix`.
-  - `endpoint`: skema `https`, host berakhiran `.r2.cloudflarestorage.com`, tanpa path, query, atau kredensial di URL.
-  - `bucket`: 3–63 karakter, huruf kecil, angka, dan `-`, tidak diawali/diakhiri `-`.
-  - `prefix`: maks 200 karakter, tanpa awalan atau akhiran `/`, tanpa `..`, tanpa huruf kontrol; boleh kosong. Pelanggaran → `INVALID_NAME`.
-- **Rahasia** global di keyring OS: satu entri (service `kensidian`, user `r2`) berisi JSON `{ "id", "secret" }`. `hasCredentials` = entri ada. Keyring tidak tersedia (mis. Linux tanpa Secret Service) → `IO`, pesan "credential store unavailable".
-- Rahasia **tidak pernah**: dikirim ke frontend, ditulis ke file mana pun (termasuk `.kensidian/`, yang ikut dicadangkan), dimasukkan ke pesan error atau event. Dibaca dari keyring hanya saat `sync_start`/`sync_test`, dibuang setelah run.
+### 11.3 Configuration and credentials
+- **Non-secret** per vault in `.kensidian/sync.json`: `endpoint`, `bucket`, `prefix`.
+  - `endpoint`: `https` scheme, host ending in `.r2.cloudflarestorage.com`, no path, query, or credentials in URL.
+  - `bucket`: 3–63 chars, lowercase letters, digits, and `-`, not starting/ending with `-`.
+  - `prefix`: max 200 chars, no leading or trailing `/`, no `..`, no control chars; may be empty. Violation → `INVALID_NAME`.
+- **Secrets** globally in OS keyring: single entry (service `kensidian`, user `r2`) containing JSON `{ "id", "secret" }`. `hasCredentials` = entry exists. Keyring unavailable (e.g., Linux without Secret Service) → `IO`, message "credential store unavailable".
+- Secrets are **never**: sent to frontend, written to any file (including `.kensidian/`, which is backed up), or included in error messages or events. Read from keyring only during `sync_start`/`sync_test`, dropped after the run.
 
-### 11.4 Klien dan kunci objek
+### 11.4 Client and object keys
 - `Bucket::new(endpoint, UrlStyle::Path, bucket, "auto")`, `Credentials::new(id, secret)`.
-- Kunci objek = `prefix + "/" + pathRelatifNFC` (tanpa `prefix`: hanya path relatif).
-- Tiap unggahan: `PutObject::new(&bucket, Some(&creds), key).sign(Duration::from_secs(SYNC_URL_EXPIRY_SECS))` menghasilkan URL bertanda tangan; dikirim dengan `reqwest` `PUT`.
-- `reqwest::Client` dibuat sekali per run: `connect_timeout(15s)`, `read_timeout(60s)`, `redirect(Policy::none())`.
-- `Content-Length` **wajib** diisi eksplisit (juga untuk file kosong, `0`); `Content-Type` dari ekstensi lewat peta kecil di kode (`md` → `text/markdown; charset=utf-8`, `png`, `jpg`/`jpeg`, `gif`, `webp`, `svg`, `pdf`, `json`, `txt`; selain itu `application/octet-stream`).
-- **Semua** error `reqwest` WAJIB dipanggil `.without_url()` sebelum diubah menjadi pesan: URL bertanda tangan memuat kredensial dan tanda tangan dalam query.
+- Object key = `prefix + "/" + relativePathNFC` (without `prefix`: just relative path).
+- Each upload: `PutObject::new(&bucket, Some(&creds), key).sign(Duration::from_secs(SYNC_URL_EXPIRY_SECS))` produces a presigned URL; sent with `reqwest` `PUT`.
+- `reqwest::Client` created once per run: `connect_timeout(15s)`, `read_timeout(60s)`, `redirect(Policy::none())`.
+- `Content-Length` **must** be set explicitly (including for empty files, `0`); `Content-Type` from extension via a small lookup map in code (`md` → `text/markdown; charset=utf-8`, `png`, `jpg`/`jpeg`, `gif`, `webp`, `svg`, `pdf`, `json`, `txt`; otherwise `application/octet-stream`).
+- **All** `reqwest` errors MUST have `.without_url()` called before converting to a message: presigned URLs contain credentials and signature in the query string.
 
-### 11.5 Cakupan file
-Telusur dari root dengan `walkdir` (tanpa mengikuti symlink):
-- Lewati: symlink/reparse point, entri berawalan `.` (termasuk `.git`, `.obsidian`, `.trash`) dan seluruh `.kensidian/` **kecuali** `.kensidian/config.json`.
-- Sertakan semua file biasa lainnya, apa pun ekstensinya.
-- `size > SYNC_MAX_FILE_BYTES` (100 MiB) → isu `too_large` (tidak diunggah).
+### 11.5 File scope
+Walk from root with `walkdir` (without following symlinks):
+- Skip: symlinks/reparse points, entries starting with `.` (including `.git`, `.obsidian`, `.trash`) and all of `.kensidian/` **except** `.kensidian/config.json`.
+- Include all other regular files, regardless of extension.
+- `size > SYNC_MAX_FILE_BYTES` (100 MiB) → `too_large` issue (not uploaded).
 
-### 11.6 Rencana (`sync/plan.rs`)
-Fase `scanning` (progres `done`/`total` = jumlah file diperiksa):
-1. Muat manifest (§11.8). Bila `target` di manifest ≠ `endpoint|bucket|prefix` sekarang → anggap manifest kosong.
-2. Untuk tiap file: entri manifest dengan `(size, mtime)` sama → **tidak berubah** (tanpa menghitung hash). Selain itu hitung SHA-256 (streaming); sama dengan `sha256` manifest → tidak berubah (perbarui `size`/`mtime` entri); berbeda atau tanpa entri → masuk daftar unggah beserta hash-nya.
-3. `bytesTotal` = jumlah ukuran daftar unggah.
+### 11.6 Plan (`sync/plan.rs`)
+`scanning` phase (`done`/`total` = files checked):
+1. Load manifest (§11.8). If manifest `target` ≠ current `endpoint|bucket|prefix` → treat manifest as empty.
+2. For each file: manifest entry with matching `(size, mtime)` → **unchanged** (no hash computed). Otherwise compute SHA-256 (streaming); matches manifest `sha256` → unchanged (update entry's `size`/`mtime`); different or no entry → add to upload list with its hash.
+3. `bytesTotal` = sum of upload list sizes.
 
-### 11.7 Unggah (`sync/upload.rs`, `sync/run.rs`)
-Fase `uploading` (`done`/`total` = file dalam daftar unggah):
-1. Konkurensi `SYNC_CONCURRENCY` = 4 (`Semaphore` + `JoinSet`). File **tidak** dimuat penuh ke memori: `tokio::fs::File` → `ReaderStream` → `reqwest::Body::wrap_stream`.
-2. Per file: `stat` awal → unggah sambil menghitung SHA-256 aliran → `stat` akhir. Bila `(size, mtime)` berubah **atau** hash aliran ≠ hash rencana → isu `changed_during_sync`, **tidak** dicatat di manifest (akan diunggah lagi pada sinkron berikutnya). Ini menangani file yang ditulis tidak atomik oleh agent saat dibaca.
-3. Sukses (HTTP 2xx) → catat `{ size, mtime, sha256 }` ke manifest dan hitung `bytesDone`.
-4. Percobaan ulang: kesalahan jaringan, timeout, HTTP 5xx, 429 → hingga `SYNC_MAX_ATTEMPTS` (3) dengan jeda 1, 2, 4 detik (peka pembatalan). Gagal terakhir → isu `upload_failed`.
-5. Kesalahan fatal menghentikan seluruh run: HTTP 401/403 → `SYNC_AUTH`; bucket tidak ada (404 `NoSuchBucket`) → `SYNC_NOT_CONFIGURED`; `SYNC_ABORT_AFTER_FAILURES` (5) kegagalan jaringan **berturut-turut** → `SYNC_NETWORK`. Hasil `failed` dengan `error` terisi.
-6. Pembacaan file gagal (izin, dikunci OS) → isu `read_failed`, lanjut ke file berikutnya.
-7. Pembatalan (`sync_cancel`): `CancellationToken`; unggahan berjalan dihentikan di potongan berikutnya (PUT yang terputus tidak membuat objek). Hasil `cancelled` dengan hitungan sementara.
-8. Progres: `sync:progress` maksimal tiap `SYNC_PROGRESS_MS` (250 ms); satu `sync:finished` di akhir.
+### 11.7 Upload (`sync/upload.rs`, `sync/run.rs`)
+`uploading` phase (`done`/`total` = files in upload list):
+1. Concurrency `SYNC_CONCURRENCY` = 4 (`Semaphore` + `JoinSet`). Files are **not** loaded fully into memory: `tokio::fs::File` → `ReaderStream` → `reqwest::Body::wrap_stream`.
+2. Per file: initial `stat` → upload while computing streaming SHA-256 → final `stat`. If `(size, mtime)` changed **or** stream hash ≠ plan hash → `changed_during_sync` issue, **not** recorded in manifest (will be re-uploaded on next sync). This handles non-atomic writes by agents during read.
+3. Success (HTTP 2xx) → record `{ size, mtime, sha256 }` in manifest and increment `bytesDone`.
+4. Retries: network errors, timeouts, HTTP 5xx, 429 → up to `SYNC_MAX_ATTEMPTS` (3) with 1, 2, 4 s backoff (cancellation-aware). Final failure → `upload_failed` issue.
+5. Fatal errors abort the entire run: HTTP 401/403 → `SYNC_AUTH`; missing bucket (404 `NoSuchBucket`) → `SYNC_NOT_CONFIGURED`; `SYNC_ABORT_AFTER_FAILURES` (5) **consecutive** network failures → `SYNC_NETWORK`. Result `failed` with `error` set.
+6. File read failure (permissions, OS lock) → `read_failed` issue, continue to next file.
+7. Cancellation (`sync_cancel`): `CancellationToken`; in-flight uploads abort on next chunk (aborted PUT creates no object). Result `cancelled` with partial counts.
+8. Progress: `sync:progress` at most every `SYNC_PROGRESS_MS` (250 ms); one `sync:finished` at the end.
 
 ### 11.8 Manifest (`.kensidian/sync-manifest.json`)
 ```json
 { "version": 1, "target": "<endpoint>|<bucket>|<prefix>",
-  "files": { "<pathRelatif>": { "size": 0, "mtime": 0, "sha256": "<hex>" } },
+  "files": { "<relativePath>": { "size": 0, "mtime": 0, "sha256": "<hex>" } },
   "lastResult": null }
 ```
-- Ditulis atomik oleh tugas sinkron setiap `SYNC_MANIFEST_FLUSH_EVERY` (25) unggahan, saat selesai, dan saat dibatalkan. Crash di antara unggahan dan penulisan → file diunggah ulang (aman karena `PUT` idempoten).
-- Entri file yang sudah dihapus di lokal dipertahankan (objeknya tetap di R2).
-- `sync_status.lastResult` dibaca dari sini.
+- Atomically written by the sync task every `SYNC_MANIFEST_FLUSH_EVERY` (25) uploads, on completion, and on cancellation. A crash between upload and flush → file is re-uploaded (safe because `PUT` is idempotent).
+- Entries for locally deleted files are retained (objects remain in R2).
+- `sync_status.lastResult` is read from here.
 
-### 11.9 Command
-- `sync_config_load`: baca `sync.json` + cek keyring → `SyncConfig`.
-- `sync_config_save`: validasi §11.3, tulis `sync.json` (di bawah kunci tulis).
+### 11.9 Commands
+- `sync_config_load`: read `sync.json` + check keyring → `SyncConfig`.
+- `sync_config_save`: validate §11.3, write `sync.json` (under write lock).
 - `sync_credentials_set/clear`: keyring.
-- `sync_test`: `PUT` objek kosong `{prefix}/.kensidian-check`. 403 → `SYNC_AUTH`, `NoSuchBucket` atau konfigurasi kosong → `SYNC_NOT_CONFIGURED`, jaringan → `SYNC_NETWORK`.
-- `sync_start`: tanpa vault → `NOT_FOUND`; konfigurasi atau kredensial kurang → `SYNC_NOT_CONFIGURED`; sudah berjalan → `SYNC_BUSY`. Bila valid, jalankan di `tauri::async_runtime::spawn` lalu langsung kembali.
-- `sync_cancel`, `sync_status`: sesuai §12.3. Hanya satu run per sesi (`SyncManager` menyimpan token dan progres terakhir).
-
+- `sync_test`: `PUT` empty object `{prefix}/.kensidian-check`. 403 → `SYNC_AUTH`, `NoSuchBucket` or empty config → `SYNC_NOT_CONFIGURED`, network → `SYNC_NETWORK`.
+- `sync_start`: no vault → `NOT_FOUND`; missing config or credentials → `SYNC_NOT_CONFIGURED`; already running → `SYNC_BUSY`. If valid, spawn on `tauri::async_runtime::spawn` and return immediately.
+- `sync_cancel`, `sync_status`: per §12.3. Only one run per session (`SyncManager` holds token and last progress).
 
 ---
 
-## 12. Kontrak IPC (Frontend ⇄ Backend Rust)
+## 12. IPC Contract (Frontend ⇄ Rust Backend)
 
-> Bagian ini **identik** dengan `FRONTEND.md` §12 (disalin 14 Nov 2026). Jangan diubah di sini.
+> This section is **identical** to `FRONTEND.md` §12 (copied 14 Nov 2026). Do not edit here.
 
-> Bagian ini **harus identik** dengan `BACKEND.md`. Bila ada perubahan, ubah di kedua dokumen dalam satu commit.
+> This section **must be identical** to `BACKEND.md`. On any change, update both documents in the same commit.
 
-### 12.1 Konvensi
-- **Path** selalu **relatif terhadap root vault**, pemisah `/`, tanpa `/` di awal. Root = `''`. Path catatan **menyertakan** `.md` (`Riset/Ide.md`). Frontend **tidak pernah** mengirim/menerima path absolut kecuali `VaultInfo.path`.
-- **Waktu** (`mtime`) = milidetik epoch (`number`).
-- Nama command **snake_case**; argumen dari JS **camelCase** (Tauri mengonversi).
-- Error dikembalikan sebagai objek `IpcError` (§12.2). Frontend membungkusnya menjadi `IpcException`.
-- Backend menormalkan nama ke Unicode **NFC** dan menolak path yang keluar dari vault (`..`).
+### 12.1 Conventions
+- **Paths** are always **relative to the vault root**, `/` separator, no leading `/`. Root = `''`. Note paths **include** `.md` (`Riset/Ide.md`). The frontend **never** sends/receives absolute paths except `VaultInfo.path`.
+- **Timestamps** (`mtime`) = epoch milliseconds (`number`).
+- Command names are **snake_case**; JS arguments are **camelCase** (Tauri converts).
+- Errors are returned as `IpcError` objects (§12.2). The frontend wraps them into `IpcException`.
+- The backend normalizes names to Unicode **NFC** and rejects paths escaping the vault (`..`).
 
-### 12.2 Tipe (`src/lib/ipc/types.ts`)
+### 12.2 Types (`src/lib/ipc/types.ts`)
 ```ts
 import type { ItemStyle } from '@/lib/icons/registry'
 
-export interface VaultInfo   { path: string; name: string }          // path absolut: hanya untuk tampilan & convertFileSrc
+export interface VaultInfo   { path: string; name: string }          // absolute path: display & convertFileSrc only
 export interface FileEntry   { path: string; name: string; kind: 'file' | 'folder'; mtime: number; size: number }
-export interface NoteRef     { path: string; name: string; mtime: number }   // name = tanpa .md
+export interface NoteRef     { path: string; name: string; mtime: number }   // name = without .md
 export interface NoteContent { content: string; mtime: number; size: number }
-export interface SearchHit   { path: string; name: string; line: number; snippet: string; ranges: [number, number][] }   // line: 1-based; ranges: offset UTF-16 (indeks string JS) di dalam snippet, [mulai, akhir)
+export interface SearchHit   { path: string; name: string; line: number; snippet: string; ranges: [number, number][] }   // line: 1-based; ranges: UTF-16 offsets (JS string indices) inside snippet, [start, end)
 export interface BacklinkRef { path: string; name: string; line: number; context: string }
 export interface VaultConfig { itemStyles: Record<string, ItemStyle> }
 
 export type VaultEvent = {
   kind: 'create' | 'modify' | 'delete' | 'rename'
   path: string
-  from?: string                    // hanya untuk 'rename'
-  origin: 'self' | 'external'      // 'self' = ditulis lewat IPC oleh aplikasi ini
+  from?: string                    // only for 'rename'
+  origin: 'self' | 'external'      // 'self' = written via IPC by this app
 }
 
 export type IpcErrorCode =
@@ -568,114 +567,114 @@ export type IpcErrorCode =
   'SYNC_NOT_CONFIGURED' | 'SYNC_AUTH' | 'SYNC_NETWORK' | 'SYNC_BUSY'
 export interface IpcError { code: IpcErrorCode; message: string }
 
-// Cadangan R2 (§12.3, §12.4)
+// R2 Backup (§12.3, §12.4)
 export interface SyncConfigInput { endpoint: string; bucket: string; prefix: string }
-export interface SyncConfig extends SyncConfigInput { hasCredentials: boolean }   // hasCredentials: hanya-baca
+export interface SyncConfig extends SyncConfigInput { hasCredentials: boolean }   // hasCredentials: read-only
 export interface SyncProgress {
   phase: 'scanning' | 'uploading'
-  done: number; total: number              // jumlah file
-  bytesDone: number; bytesTotal: number    // hanya file yang perlu diunggah
-  current: string | null                   // path relatif yang sedang diproses
+  done: number; total: number              // file count
+  bytesDone: number; bytesTotal: number    // files needing upload only
+  current: string | null                   // relative path currently being processed
 }
 export interface SyncIssue { path: string; kind: 'too_large' | 'changed_during_sync' | 'read_failed' | 'upload_failed' }
 export interface SyncResult {
-  status: 'ok' | 'partial' | 'cancelled' | 'failed'   // 'ok' hanya bila issues kosong
-  error: IpcErrorCode | null               // diisi bila status 'failed'
+  status: 'ok' | 'partial' | 'cancelled' | 'failed'   // 'ok' only when issues is empty
+  error: IpcErrorCode | null               // set when status is 'failed'
   uploaded: number; unchanged: number; bytesUploaded: number
   issues: SyncIssue[]
-  startedAt: number; finishedAt: number    // ms epoch
+  startedAt: number; finishedAt: number    // epoch ms
 }
 export interface SyncStatus { running: boolean; progress: SyncProgress | null; lastResult: SyncResult | null }
 ```
 
-### 12.3 Daftar command (WAJIB)
-| Command | Argumen | Hasil | Error mungkin | Catatan |
+### 12.3 Command list (MUST)
+| Command | Arguments | Return | Possible errors | Notes |
 |---|---|---|---|---|
-| `settings_load` | — | `Settings \| null` | IO | `null` = belum pernah disimpan |
+| `settings_load` | — | `Settings \| null` | IO | `null` = never saved |
 | `settings_save` | `settings: Settings` | `void` | IO | |
-| `vault_list_recent` | — | `VaultInfo[]` | — | maks 10, terbaru dulu |
-| `vault_get_current` | — | `VaultInfo \| null` | — | vault terakhir yang masih ada di disk |
-| `vault_open` | `path: string` (absolut) | `VaultInfo` | NOT_FOUND, DENIED | set scope aset, mulai watcher + indexer |
-| `vault_create` | `parentPath: string, name: string` | `VaultInfo` | EXISTS, INVALID_NAME, DENIED | buat folder lalu buka |
-| `vault_close` | — | `void` | — | hentikan watcher |
-| `vault_config_load` | — | `VaultConfig` | IO | gaya ikon folder/file |
-| `item_style_set` | `path: string, style: ItemStyle \| null` | `void` | NOT_FOUND, IO | `null` = hapus gaya. Menggantikan `vault_config_save`: frontend **tidak** pernah menulis seluruh config (mencegah baca-ubah-tulis yang saling menimpa) |
+| `vault_list_recent` | — | `VaultInfo[]` | — | max 10, newest first |
+| `vault_get_current` | — | `VaultInfo \| null` | — | last vault still on disk |
+| `vault_open` | `path: string` (absolute) | `VaultInfo` | NOT_FOUND, DENIED | set asset scope, start watcher + indexer |
+| `vault_create` | `parentPath: string, name: string` | `VaultInfo` | EXISTS, INVALID_NAME, DENIED | create folder then open |
+| `vault_close` | — | `void` | — | stop watcher |
+| `vault_config_load` | — | `VaultConfig` | IO | folder/file icon styles |
+| `item_style_set` | `path: string, style: ItemStyle \| null` | `void` | NOT_FOUND, IO | `null` = remove style. Replaces `vault_config_save`: frontend **never** writes the whole config (prevents read-modify-write races) |
 | `workspace_load` / `workspace_save` | — / `workspace: Workspace` | `Workspace \| null` / `void` | IO | per vault |
-| `fs_list_dir` | `path: string` | `FileEntry[]` | NOT_FOUND | **hanya** anak langsung; folder + `.md`; tidak diurutkan (frontend mengurutkan); abaikan item tersembunyi (awalan `.`) |
-| `vault_list_notes` | — | `NoteRef[]` | — | semua `.md` di vault |
-| `note_read` | `path: string` | `NoteContent` | NOT_FOUND, TOO_LARGE, IO | TOO_LARGE bila >10 MB |
-| `note_write` | `path: string, content: string, expectedMtime: number` | `{ mtime: number }` | CONFLICT, NOT_FOUND, IO | `CONFLICT` bila mtime di disk ≠ `expectedMtime` (wajib, tidak boleh `null`). Tulis **atomik** (file sementara + rename); lihat §12.6 |
-| `note_create` | `path: string, content?: string` | `{ mtime: number }` | EXISTS, INVALID_NAME, IO | otomatis buat folder induk |
+| `fs_list_dir` | `path: string` | `FileEntry[]` | NOT_FOUND | direct children **only**; folders + `.md`; unsorted (frontend sorts); ignore hidden items (leading `.`) |
+| `vault_list_notes` | — | `NoteRef[]` | — | all `.md` in vault |
+| `note_read` | `path: string` | `NoteContent` | NOT_FOUND, TOO_LARGE, IO | TOO_LARGE if >10 MB |
+| `note_write` | `path: string, content: string, expectedMtime: number` | `{ mtime: number }` | CONFLICT, NOT_FOUND, IO | `CONFLICT` if disk mtime ≠ `expectedMtime` (required, never `null`). **Atomic** write (temp file + rename); see §12.6 |
+| `note_create` | `path: string, content?: string` | `{ mtime: number }` | EXISTS, INVALID_NAME, IO | auto-creates parent folders |
 | `fs_create_folder` | `path: string` | `void` | EXISTS, INVALID_NAME | |
-| `fs_rename` | `from: string, to: string` | `void` | NOT_FOUND, EXISTS, INVALID_NAME | dipakai juga untuk memindahkan. Key `itemStyles` (folder: semua turunan) ikut dipindahkan dalam operasi yang sama |
-| `fs_delete` | `path: string, toTrash: boolean` | `void` | NOT_FOUND, DENIED | default `toTrash = true`. Key `itemStyles` terkait ikut dihapus |
+| `fs_rename` | `from: string, to: string` | `void` | NOT_FOUND, EXISTS, INVALID_NAME | also used for moving. `itemStyles` keys (folder: all descendants) are migrated in the same operation |
+| `fs_delete` | `path: string, toTrash: boolean` | `void` | NOT_FOUND, DENIED | default `toTrash = true`. Related `itemStyles` keys are also removed |
 | `reveal_in_file_manager` | `path: string` | `void` | NOT_FOUND | |
-| `search_query` | `query: string, caseSensitive: boolean, limit: number` | `SearchHit[]` | — | teks penuh (SQLite FTS5); frontend memakai `limit = 100` |
+| `search_query` | `query: string, caseSensitive: boolean, limit: number` | `SearchHit[]` | — | full-text (SQLite FTS5); frontend uses `limit = 100` |
 | `backlinks_get` | `path: string` | `BacklinkRef[]` | — | |
-| `backlinks_count` | `path: string` | `number` | — | untuk StatusBar; jumlah **catatan** yang menautkan (bukan jumlah baris) |
-| `sync_config_load` | — | `SyncConfig` | IO | per vault; `endpoint`/`bucket`/`prefix` kosong bila belum diatur |
-| `sync_config_save` | `config: SyncConfigInput` | `void` | INVALID_NAME, IO | memvalidasi endpoint (https, host `*.r2.cloudflarestorage.com`), bucket, prefix |
-| `sync_credentials_set` | `accessKeyId: string, secretAccessKey: string` | `void` | IO | disimpan di keyring OS; tulis-saja, tidak pernah dikembalikan |
+| `backlinks_count` | `path: string` | `number` | — | for StatusBar; count of **notes** linking here (not line count) |
+| `sync_config_load` | — | `SyncConfig` | IO | per vault; `endpoint`/`bucket`/`prefix` empty if unconfigured |
+| `sync_config_save` | `config: SyncConfigInput` | `void` | INVALID_NAME, IO | validates endpoint (https, `*.r2.cloudflarestorage.com` host), bucket, prefix |
+| `sync_credentials_set` | `accessKeyId: string, secretAccessKey: string` | `void` | IO | stored in OS keyring; write-only, never returned |
 | `sync_credentials_clear` | — | `void` | IO | |
-| `sync_test` | — | `void` | SYNC_NOT_CONFIGURED, SYNC_AUTH, SYNC_NETWORK | menulis objek kecil `{prefix}/.kensidian-check` untuk memastikan izin tulis |
-| `sync_start` | — | `void` | NOT_FOUND, SYNC_NOT_CONFIGURED, SYNC_BUSY | kembali segera; berjalan di latar; progres lewat event |
-| `sync_cancel` | — | `void` | — | aman dipanggil kapan saja |
-| `sync_status` | — | `SyncStatus` | — | untuk memulihkan UI (mis. setelah vault dibuka ulang) |
+| `sync_test` | — | `void` | SYNC_NOT_CONFIGURED, SYNC_AUTH, SYNC_NETWORK | writes small object `{prefix}/.kensidian-check` to verify write permission |
+| `sync_start` | — | `void` | NOT_FOUND, SYNC_NOT_CONFIGURED, SYNC_BUSY | returns immediately; runs in background; progress via events |
+| `sync_cancel` | — | `void` | — | safe to call anytime |
+| `sync_status` | — | `SyncStatus` | — | for restoring UI (e.g., after vault reopen) |
 
-### 12.4 Event dari backend
-| Event | Payload | Keterangan |
+### 12.4 Events from backend
+| Event | Payload | Description |
 |---|---|---|
-| `vault:changed` | `VaultEvent[]` | Dikirim **berkelompok** (backend mendebounce ±100ms). Frontend mendengarkan dengan `listen()` sekali saat vault dibuka |
-| `vault:watching` | `boolean` | Status pemantau file → `vault.watching` |
-| `index:status` | `{ indexing: boolean }` | `true` selama indeks pencarian dibangun/diperbarui di latar → `vault.indexing`; `SearchPanel` menampilkan "Mengindeks catatan…" (12px `fg-faint`) dan mengulang pencarian saat menjadi `false` |
-| `sync:progress` | `SyncProgress` | Maks 4 kali per detik |
-| `sync:finished` | `SyncResult` | Tepat satu kali per `sync_start` |
+| `vault:changed` | `VaultEvent[]` | Sent **in batches** (backend debounces ±100ms). Frontend subscribes with `listen()` once on vault open |
+| `vault:watching` | `boolean` | File watcher status → `vault.watching` |
+| `index:status` | `{ indexing: boolean }` | `true` while search index is building/updating in background → `vault.indexing`; `SearchPanel` shows "Mengindeks catatan…" (12px `fg-faint`) and re-runs search when it becomes `false` |
+| `sync:progress` | `SyncProgress` | Max 4 times per second |
+| `sync:finished` | `SyncResult` | Exactly once per `sync_start` |
 
-Event `origin: 'self'` untuk `modify` pada tab yang sedang terbuka **diabaikan** (mtime sudah diperbarui dari hasil `note_write`).
+`origin: 'self'` events for `modify` on the currently open tab are **ignored** (mtime is already updated from `note_write` result).
 
-### 12.5 Pembungkus dan mock
-- `ipc/index.ts` mengekspor objek `ipc` bertipe (satu fungsi per command, mis. `ipc.noteRead(path)`) dan `isTauri` (`'__TAURI_INTERNALS__' in window`). Implementasi: `tauri.ts` bila `isTauri`, selain itu `mock.ts`. Variabel `VITE_MOCK_IPC=1` memaksa mock.
-- `IpcException extends Error { code: IpcErrorCode }`. Komponen **tidak** memanggil `invoke` langsung; hanya lewat `ipc`.
-- **`mock.ts` WAJIB** (agar frontend bisa dikembangkan dan diuji di browser tanpa backend): vault in-memory dengan ±40 catatan di 4 level folder, berisi wikilink (ada yang tak terselesaikan), frontmatter + tags, daftar tugas, tabel, blok kode beberapa bahasa, satu catatan sangat panjang (±300 KB), satu catatan berisi payload uji keamanan §10.3. Latensi simulasi 30–120ms. Tombol rahasia di Pengaturan > Tentang (hanya `import.meta.env.DEV`): "Simulasikan perubahan eksternal" memicu `vault:changed`. Mock juga mensimulasikan R2: config di memori, `sync_start` memancarkan ±20 `sync:progress` selama ±3 detik lalu `sync:finished` (satu `issues` contoh), `sync_test` sukses.
-- Resolusi wikilink dilakukan di **frontend** memakai `noteIndex`: cocokkan nama (tanpa `.md`, case-insensitive) atau path relatif; bila ada beberapa kandidat pilih yang sefolder dengan catatan asal, lalu path terpendek.
+### 12.5 Wrapper and mock
+- `ipc/index.ts` exports a typed `ipc` object (one function per command, e.g., `ipc.noteRead(path)`) and `isTauri` (`'__TAURI_INTERNALS__' in window`). Implementation: `tauri.ts` if `isTauri`, otherwise `mock.ts`. Env var `VITE_MOCK_IPC=1` forces mock.
+- `IpcException extends Error { code: IpcErrorCode }`. Components **do not** call `invoke` directly; only via `ipc`.
+- **`mock.ts` MUST** (so frontend can be developed and tested in browser without backend): in-memory vault with ±40 notes across 4 folder levels, containing wikilinks (some unresolved), frontmatter + tags, task lists, tables, multi-language code blocks, one very long note (±300 KB), one note with §10.3 security test payload. Simulated latency 30–120ms. Secret button in Settings > About (`import.meta.env.DEV` only): "Simulate external change" triggers `vault:changed`. Mock also simulates R2: in-memory config, `sync_start` emits ±20 `sync:progress` over ±3 seconds then `sync:finished` (one sample `issues`), `sync_test` succeeds.
+- Wikilink resolution is done on the **frontend** using `noteIndex`: match name (without `.md`, case-insensitive) or relative path; if multiple candidates, pick same folder as source note, then shortest path.
 
-### 12.6 Jaminan perilaku backend (konkurensi dan `.kensidian/`)
-Mengikat `BACKEND.md`. Tujuan: tidak ada race condition antar command, antara command dan watcher, maupun antara aplikasi dan penulis luar (agent).
+### 12.6 Backend behavior guarantees (concurrency and `.kensidian/`)
+Binding on `BACKEND.md`. Goal: no race conditions between commands, between commands and watcher, or between the app and external writers (agents).
 
-1. **Satu kunci tulis per vault.** Semua command yang mengubah disk atau konfigurasi (`note_write`, `note_create`, `fs_create_folder`, `fs_rename`, `fs_delete`, `item_style_set`) berjalan berurutan di bawah satu mutex. Command baca (`note_read`, `fs_list_dir`, `vault_list_notes`, `search_query`, `backlinks_*`) tidak memakai kunci.
-2. **Tulis kondisional.** Di dalam kunci: tulis ke file sementara, baca mtime file asli **tepat sebelum** rename, bandingkan dengan `expectedMtime`; berbeda → buang file sementara dan kembalikan `CONFLICT`. Celah yang tersisa (penulis luar menulis di antara pengecekan dan rename) sangat sempit dan tidak bisa ditutup tanpa kunci file OS; diterima.
-3. **Penentuan `origin`.** Sebelum rename, backend mencatat sidik jari tulisannya (ukuran + hash isi, dihitung dengan `std`) di tabel `self_writes[path]` (di dalam kunci). Saat watcher melepas batch (setelah debounce), event `create`/`modify` berstatus `self` **hanya bila** sidik jari file di disk saat itu sama dengan catatan; selain itu `external`. Catatan dihapus setelah cocok atau setelah 5 detik. Untuk `fs_rename`/`fs_delete`/`fs_create_folder`, backend mencatat token `(jenis, path)` yang dipakai sekali oleh event yang cocok. Dengan cara ini tulisan luar yang menyusul tulisan aplikasi tidak pernah salah ditandai `self`.
-4. **Indexer satu penulis.** Indeks hanya diperbarui oleh pemindaian awal dan alur event watcher dalam satu thread; command tidak menulis indeks langsung.
-5. **`.kensidian/`** di root vault berisi `config.json` (`VaultConfig`), `workspace.json`, `sync.json` (`SyncConfigInput`), `sync-manifest.json`, dan `index.db` (SQLite FTS5). Dibuat saat `vault_open` bila belum ada. Watcher, `fs_list_dir`, `vault_list_notes`, pencarian, dan backlink **mengabaikan seluruh** `.kensidian/` (agar penulisan indeks tidak memicu event). `index.db` hanya cache: rusak atau skema berbeda → hapus dan bangun ulang. File JSON ditulis atomik di bawah kunci tulis (kecuali `sync-manifest.json`, yang hanya ditulis oleh tugas sinkron). `Settings` (global) disimpan di folder data aplikasi, bukan di vault.
-6. **Sinkron R2 hanya membaca vault.** Tidak memakai kunci tulis, sehingga tidak menghambat penyimpanan. Hanya satu sinkron berjalan pada satu waktu (`SYNC_BUSY`). Berkas yang berubah selama dibaca tidak dicatat sebagai terunggah dan dilaporkan sebagai `changed_during_sync`. `vault_open`/`vault_close` membatalkan sinkron yang sedang berjalan. Detail di `BACKEND.md` §11.
+1. **Single write lock per vault.** All commands modifying disk or config (`note_write`, `note_create`, `fs_create_folder`, `fs_rename`, `fs_delete`, `item_style_set`) run sequentially under one mutex. Read commands (`note_read`, `fs_list_dir`, `vault_list_notes`, `search_query`, `backlinks_*`) do not acquire the lock.
+2. **Conditional write.** Inside the lock: write to temp file, read original file's mtime **right before** rename, compare with `expectedMtime`; mismatch → discard temp file and return `CONFLICT`. The remaining window (external writer writing between check and rename) is tiny and cannot be closed without OS file locks; accepted.
+3. **`origin` determination.** Before rename, backend records its write fingerprint (size + content hash, computed with `std`) in `self_writes[path]` (inside the lock). When the watcher flushes a batch (after debounce), a `create`/`modify` event gets `self` **only if** the file's current fingerprint on disk matches the record; otherwise `external`. Records are removed on match or after 5 seconds. For `fs_rename`/`fs_delete`/`fs_create_folder`, backend records a one-shot `(kind, path)` token consumed by the matching event. Thus, an external write following an app write is never misclassified as `self`.
+4. **Single-writer indexer.** The index is updated only by the initial scan and watcher event pipeline on a single thread; commands never write to the index directly.
+5. **`.kensidian/`** at the vault root holds `config.json` (`VaultConfig`), `workspace.json`, `sync.json` (`SyncConfigInput`), `sync-manifest.json`, and `index.db` (SQLite FTS5). Created on `vault_open` if missing. Watcher, `fs_list_dir`, `vault_list_notes`, search, and backlinks **ignore all of** `.kensidian/` (so index writes do not trigger events). `index.db` is strictly a cache: corrupt or schema mismatch → delete and rebuild. JSON files are written atomically under the write lock (except `sync-manifest.json`, written only by the sync task). `Settings` (global) is stored in the app data folder, not in the vault.
+6. **R2 sync only reads the vault.** It does not acquire the write lock, so it never blocks saving. Only one sync runs at a time (`SYNC_BUSY`). Files modified while being read are not recorded as uploaded and are reported as `changed_during_sync`. `vault_open`/`vault_close` cancel any running sync. Details in `BACKEND.md` §11.
 
 ---
 
-## 13. Aturan Kode Rust (WAJIB)
+## 13. Rust Code Rules (MUST)
 
-Padanan `GEMINI.md` untuk Rust. Agent **tidak menjalankan perintah** (`cargo`, `git`, dsb.) tanpa diminta user pada pesan saat ini; tulis perintah persisnya dan alasannya, lalu tunggu.
+Rust equivalent of `GEMINI.md`. Agents **do not run commands** (`cargo`, `git`, etc.) unless explicitly requested by the user in the current message; write the exact command and reason, then wait.
 
-| Unit | Batas |
+| Unit | Limit |
 |---|---|
-| File `.rs` (di luar `#[cfg(test)]`) | ≤ **250 baris** |
-| Satu fungsi | ≤ **30 baris** |
-| Parameter fungsi | ≤ **4** (lebih → satu struct) |
-| Kedalaman nesting | ≤ **3** (pakai early return dan `?`) |
-| File yang diubah dalam satu tugas | ≤ **5** |
+| `.rs` file (excluding `#[cfg(test)]`) | ≤ **250 lines** |
+| Single function | ≤ **30 lines** |
+| Function parameters | ≤ **4** (more → use a struct) |
+| Nesting depth | ≤ **3** (use early return and `?`) |
+| Files modified in one task | ≤ **5** |
 
-Aturan:
-1. DILARANG `unsafe`, `unwrap()`, `expect()`, `panic!`, `todo!`, `unimplemented!`, `dbg!`, `println!`/`eprintln!` di kode non-test. Indeks slice yang bisa gagal memakai `get()`.
-2. Semua error dipetakan ke `AppError` (§5); tidak ada error yang ditelan diam-diam.
-3. Kerja blocking (disk, SQLite, hash) hanya di `spawn_blocking` atau thread khusus; **jangan menahan mutex melewati `.await`**.
-4. Urutan kunci: `write_lock` → `self_writes` → `cache`. Hanya thread indexer yang menulis ke SQLite.
-5. Tanpa angka ajaib: semua batas di `constants.rs` (tabel di bawah).
-6. Tanpa abstraksi prematur (trait/generic untuk satu pemakaian), tanpa kode mati, tanpa komentar yang mengulang kode (komentar hanya menjelaskan **mengapa**).
-7. Jangan mengarang API crate. Baca definisinya di sumber crate sebelum dipakai; bila tidak yakin, katakan "saya tidak yakin" dan tanya.
-8. Jangan menambah crate atau mengubah versi (§2) tanpa persetujuan user.
-9. Kontrak IPC §12 tidak diubah sepihak: bila command yang dibutuhkan tidak ada di tabel, berhenti dan tanya.
+Rules:
+1. FORBIDDEN: `unsafe`, `unwrap()`, `expect()`, `panic!`, `todo!`, `unimplemented!`, `dbg!`, `println!`/`eprintln!` in non-test code. Fallible slice indexing must use `get()`.
+2. All errors map to `AppError` (§5); no silently swallowed errors.
+3. Blocking work (disk, SQLite, hashing) only in `spawn_blocking` or dedicated threads; **never hold a mutex across `.await`**.
+4. Lock order: `write_lock` → `self_writes` → `cache`. Only the indexer thread writes to SQLite.
+5. No magic numbers: all limits in `constants.rs` (table below).
+6. No premature abstractions (traits/generics for single use), no dead code, no comments repeating the code (comments explain **why** only).
+7. Do not fabricate crate APIs. Read their definitions in crate sources before use; if unsure, say "I'm not sure" and ask.
+8. Do not add crates or change versions (§2) without user approval.
+9. IPC contract §12 is not changed unilaterally: if a needed command is missing from the table, stop and ask.
 
-### Konstanta (`constants.rs`)
-| Nama | Nilai |
+### Constants (`constants.rs`)
+| Name | Value |
 |---|---|
 | `NAME_MAX_CHARS` / `PATH_MAX_CHARS` | 255 / 1024 |
 | `MAX_NOTE_BYTES` | 10 MiB |
@@ -689,140 +688,140 @@ Aturan:
 | `SYNC_CONCURRENCY` / `SYNC_MAX_ATTEMPTS` / `SYNC_ABORT_AFTER_FAILURES` | 4 / 3 / 5 |
 | `SYNC_PROGRESS_MS` / `SYNC_MANIFEST_FLUSH_EVERY` / `SYNC_URL_EXPIRY_SECS` | 250 / 25 / 600 |
 
-### Cek setelah selesai coding
-Tanpa menjalankan perintah: periksa diagnostik IDE (rust-analyzer) untuk semua file yang diubah dan perbaiki semua error serta warning dari kode baru. Laporan akhir memakai format `GEMINI.md` §7 dengan baris `Cek Rust:` (salah satu dari: diagnostik bersih / belum bisa diverifikasi / masih ada N masalah) dan menyarankan user menjalankan `cargo check` dan `cargo clippy`. DILARANG mengklaim lolos bila tidak terverifikasi.
+### Post-coding check
+Without running commands: check IDE diagnostics (rust-analyzer) for all modified files and fix all errors and warnings from new code. Final report uses `GEMINI.md` §7 format with a `Rust check:` line (one of: diagnostics clean / not yet verified / N issues remaining) and suggests the user run `cargo check` and `cargo clippy`. FORBIDDEN to claim passing if not verified.
 
 ---
 
-## 14. Anggaran Performa dan Sumber Daya
+## 14. Performance and Resource Budgets
 
-Angka di bawah adalah **target** yang diukur di Fase B5 (acuan: laptop i3, RAM 8 GB, 1.000 catatan ±3 KB).
+Numbers below are **targets** measured in Phase B5 (reference: i3 laptop, 8 GB RAM, 1,000 notes ±3 KB).
 
-| Metrik | Target |
+| Metric | Target |
 |---|---|
-| RAM proses Rust saat idle (vault 1.000 catatan, indeks selesai) | ≤ 40 MB |
-| RAM tambahan selama sinkron (4 unggahan paralel) | ≤ 30 MB |
-| `vault_open` kembali (fase pemindaian, tanpa isi) | ≤ 300 ms (1.000) / ≤ 1,5 s (10.000) |
-| Pengindeksan penuh di latar | ≤ 5 s (1.000 catatan) |
+| Rust process RAM when idle (1,000-note vault, index complete) | ≤ 40 MB |
+| Additional RAM during sync (4 parallel uploads) | ≤ 30 MB |
+| `vault_open` return (scan phase, no content) | ≤ 300 ms (1,000) / ≤ 1.5 s (10,000) |
+| Full background indexing | ≤ 5 s (1,000 notes) |
 | `search_query` | ≤ 80 ms p95 |
 | `backlinks_get` / `backlinks_count` | ≤ 30 ms |
-| `note_read` (100 KB) / `note_write` (termasuk fsync) | ≤ 10 ms / ≤ 50 ms |
-| 200 file berubah serentak | batch `vault:changed` terkirim ≤ 500 ms setelah debounce |
-| Pemindaian sinkron, 1.000 file tidak berubah | ≤ 2 s (hanya `stat`) |
+| `note_read` (100 KB) / `note_write` (including fsync) | ≤ 10 ms / ≤ 50 ms |
+| 200 files changed simultaneously | `vault:changed` batch sent ≤ 500 ms after debounce |
+| Sync scan, 1,000 unchanged files | ≤ 2 s (`stat` only) |
 
-Aturan:
-1. Tanpa polling dan tanpa timer saat idle: watcher berbasis event, indexer memblokir pada kanal, sinkron hanya berjalan saat diminta.
-2. Cache SQLite 8 MiB, `mmap_size=0`.
-3. Thread tetap: debouncer, pekerja event, indexer. Selebihnya memakai pool blocking Tauri.
-4. File besar selalu di-stream (sinkron) atau ditolak (`TOO_LARGE`); tidak ada pembacaan penuh file tak terbatas.
+Rules:
+1. No polling and no idle timers: event-driven watcher, indexer blocks on channel, sync runs only on demand.
+2. SQLite cache 8 MiB, `mmap_size=0`.
+3. Fixed threads: debouncer, event worker, indexer. Everything else uses Tauri's blocking pool.
+4. Large files are always streamed (sync) or rejected (`TOO_LARGE`); no unbounded full-file reads.
 
 ---
 
-## 15. Penanganan Error dan Kasus Tepi
+## 15. Error Handling and Edge Cases
 
-| Situasi | Perilaku |
+| Situation | Behavior |
 |---|---|
-| Folder vault dihapus/dipindah saat terbuka | watcher error → `vault:watching = false`; command berikutnya `NOT_FOUND` |
-| Disk penuh saat menulis | `IO`; file sementara dibersihkan; target tidak berubah |
-| File dikunci OS (antivirus, pengindeks Windows) | `rename` diulang 3× (§8.2), lalu `DENIED`/`IO` |
-| Catatan bukan UTF-8 | `note_read` → `IO` (tidak dibaca lossy agar tidak merusak file saat disimpan) |
-| Symlink atau reparse point | dilewati pada listing/pindai/sinkron; operasi langsung → `DENIED` |
-| Nama di disk berbentuk NFD (Linux) | ditampilkan apa adanya; nama baru yang dibuat backend selalu NFC (§6) |
-| Banyak event sekaligus | dipecah `EVENT_CHUNK_SIZE`; cache dan indeks diperbarui sebelum emit |
-| `index.db` rusak atau versi skema beda | dihapus dan dibangun ulang; pencarian sementara kosong (`index:status` aktif) |
-| Keyring tidak tersedia | `IO` "credential store unavailable"; sinkron tidak bisa dimulai |
-| Ganti atau tutup vault saat sinkron berjalan | sinkron dibatalkan lebih dulu (hasil `cancelled`) |
-| Ganti vault saat command lama berjalan | command lama tetap memakai `Arc` sesi lamanya sampai selesai |
-| Dua instance aplikasi pada vault sama | tidak didukung v1 (tidak ada penguncian lintas-proses selain SQLite); lihat §18.2 |
+| Vault folder deleted/moved while open | watcher error → `vault:watching = false`; subsequent commands `NOT_FOUND` |
+| Disk full while writing | `IO`; temp file cleaned up; target unchanged |
+| File locked by OS (antivirus, Windows indexer) | `rename` retried 3× (§8.2), then `DENIED`/`IO` |
+| Non-UTF-8 note | `note_read` → `IO` (not lossy-read to avoid corrupting file on save) |
+| Symlink or reparse point | skipped in listing/scan/sync; direct operations → `DENIED` |
+| NFD filename on disk (Linux) | displayed as-is; new names created by backend are always NFC (§6) |
+| Many simultaneous events | chunked by `EVENT_CHUNK_SIZE`; cache and index updated before emit |
+| Corrupt `index.db` or schema version mismatch | deleted and rebuilt; search temporarily empty (`index:status` active) |
+| Keyring unavailable | `IO` "credential store unavailable"; sync cannot start |
+| Switch or close vault while sync is running | sync is cancelled first (result `cancelled`) |
+| Switch vault while old command is running | old command finishes on its old session `Arc` |
+| Two app instances on the same vault | unsupported in v1 (no cross-process locking beyond SQLite); see §18.2 |
 
 ---
 
-## 16. Pengujian
+## 16. Testing
 
-Backend memuat pengujian berikut sebagai bagian tugas (selain daftar ini, jangan menambah test). Gunakan `tempfile` untuk sistem file sementara.
+The backend includes the following tests as part of the tasks (do not add tests outside this list). Use `tempfile` for temporary filesystems.
 
 **Unit (`cargo test`)**
-1. `validate_rel`: `..`, absolut, `\`, nama perangkat Windows, awalan `.`, NFC vs NFD, batas panjang.
-2. `resolve`: symlink keluar vault ditolak; path baru di dalam vault diterima.
-3. `atomic_write` + `note_write`: sukses, `CONFLICT` saat mtime berbeda, file sementara dibersihkan saat gagal.
-4. Klasifikasi `origin`: tulisan sendiri → `self`; tulisan luar dengan isi beda setelah tulisan kita → `external`; token `rename`/`delete` dikonsumsi sekali; TTL kedaluwarsa.
-5. Migrasi key ikon pada rename file/folder dan hapus.
-6. Penyusun ekspresi FTS: kutip digandakan, awalan pada token terakhir, batas 10 token, frasa.
-7. `snippet`/`ranges`: offset UTF-16 benar untuk emoji dan huruf berakhiran gabungan; jendela dan `…`.
-8. Ekstraksi tautan: blok kode berpagar, kode inline, alias, heading, embed, `[[#Judul]]`.
-9. Resolusi tautan: folder sama didahulukan, path terpendek, seri leksikografis; tautan ke diri sendiri tidak dihitung.
-10. Rencana sinkron: tidak berubah lewat `(size, mtime)`, tidak berubah lewat hash, file baru, target berbeda mengosongkan manifest, file `.kensidian` selain `config.json` dilewati.
-11. Pesan error sinkron tidak memuat `X-Amz-` maupun secret.
-12. **Uji asap FTS5**: buat `lines_fts` pada SQLite bundled, jalankan pola kueri §10.5 (MATCH + JOIN + `rank`) dan hapus lewat trigger.
+1. `validate_rel`: `..`, absolute, `\`, Windows device names, leading `.`, NFC vs NFD, length limits.
+2. `resolve`: symlinks escaping vault rejected; new paths inside vault accepted.
+3. `atomic_write` + `note_write`: success, `CONFLICT` on mtime mismatch, temp file cleaned up on failure.
+4. `origin` classification: self write → `self`; external write with different content after our write → `external`; `rename`/`delete` tokens consumed once; TTL expiry.
+5. Icon key migration on file/folder rename and delete.
+6. FTS expression builder: doubled quotes, prefix on last token, 10-token limit, phrases.
+7. `snippet`/`ranges`: correct UTF-16 offsets for emojis and combining characters; windowing and `…`.
+8. Link extraction: fenced code blocks, inline code, aliases, headings, embeds, `[[#Heading]]`.
+9. Link resolution: same folder preferred, shortest path, lexicographical tie-break; self-links excluded.
+10. Sync plan: unchanged via `(size, mtime)`, unchanged via hash, new file, different target clears manifest, `.kensidian` files other than `config.json` skipped.
+11. Sync error messages contain neither `X-Amz-` nor secrets.
+12. **FTS5 smoke test**: create `lines_fts` on bundled SQLite, run §10.5 query pattern (MATCH + JOIN + `rank`) and delete via trigger.
 
-**Manual (butuh akun R2)**: `sync_test` sukses; unggah file dengan spasi dan huruf Unicode pada namanya; pembatalan di tengah; jalankan ulang dan pastikan hanya file yang berubah diunggah; kredensial salah → `SYNC_AUTH`. Bila R2 menolak header `Content-Type` yang tidak ikut ditandatangani, tambahkan header itu ke `PutObject::headers_mut()` agar ikut ditandatangani.
-
----
-
-## 17. Fase Pengembangan
-
-Kerjakan berurutan; satu fase selesai penuh sebelum berikutnya (B4 boleh paralel setelah B1).
-
-### Fase B0 — Kerangka
-`Cargo.toml` (§3.1), `lib.rs`, `error.rs`, `models.rs`, `state.rs`, `constants.rs`, stub semua command §12.3 yang mengembalikan `NOT_FOUND`.
-**Selesai bila:**
-- [ ] `cargo check` bersih dengan versi terkunci (laporkan bila kombinasi fitur `reqwest`/`rusty-s3` perlu disesuaikan).
-- [ ] Frontend (non-mock) dapat memanggil setiap command dan menerima `IpcError` terformat.
-
-### Fase B1 — Vault dan operasi file
-`paths`, `names`, `atomic`, `write_lock`, `self_writes`, `vault_*`, `fs_*`, `note_*`, `reveal_in_file_manager`, `settings_*`, `workspace_*`, config ikon.
-**Selesai bila:**
-- [ ] Uji §16 butir 1–3 dan 5 lulus.
-- [ ] Membuka vault, membuat/mengubah nama/menghapus (ke tempat sampah) catatan dan folder bekerja; gaya ikon bertahan dan ikut berpindah saat rename.
-- [ ] Gambar di vault tampil lewat `asset://`; `.kensidian/` tidak bisa dibaca lewat scope aset.
-
-### Fase B2 — Watcher dan event
-Pipeline §9, `NotesCache`, klasifikasi `origin`, reconcile.
-**Selesai bila:**
-- [ ] Uji §16 butir 4 lulus.
-- [ ] Menulis dari editor lain memunculkan `external`; menyimpan dari aplikasi memunculkan `self`; menyalin folder berisi 100 catatan memunculkan event `create` untuk semuanya.
-- [ ] 200 file berubah serentak tidak membekukan UI dan batch terkirim sesuai §14.
-
-### Fase B3 — Indeks, pencarian, backlink
-Skema, indexer, `search_query`, `backlinks_*`, `index:status`.
-**Selesai bila:**
-- [ ] Uji §16 butir 6–9 dan 12 lulus.
-- [ ] Pencarian dan backlink sesuai target §14; mengganti nama folder tidak memicu pengindeksan ulang isi.
-- [ ] Menghapus `index.db` lalu membuka vault membangun ulang indeks tanpa error.
-
-### Fase B4 — Cadangan R2
-`sync/*`, command `sync_*`, keyring.
-**Selesai bila:**
-- [ ] Uji §16 butir 10–11 lulus dan uji manual R2 lulus.
-- [ ] Menekan sinkron dua kali berturut-turut: kedua kalinya hanya memindai dan tidak mengunggah apa pun.
-- [ ] Secret tidak ditemukan di file mana pun dalam vault maupun di pesan error.
-- [ ] RAM tambahan saat sinkron sesuai §14.
-
-### Fase B5 — Poles dan pengukuran
-Ukur semua target §14 dan catat di `PERF.md` (hasil, perangkat, versi). Perbaiki yang meleset.
+**Manual (requires R2 account)**: `sync_test` succeeds; upload file with spaces and Unicode characters in its name; mid-sync cancellation; re-run and verify only changed files are uploaded; wrong credentials → `SYNC_AUTH`. If R2 rejects an unsigned `Content-Type` header, add it to `PutObject::headers_mut()` so it is included in the signature.
 
 ---
 
-## 18. Keputusan, Asumsi, dan Pertanyaan Terbuka
+## 17. Development Phases
 
-### 18.1 Keputusan yang mengikat
-Lihat juga `DECISIONS.md`.
-1. Indeks di `.kensidian/index.db` (keputusan user).
-2. `origin` berdasarkan sidik jari isi, dicocokkan saat batch dilepas.
-3. Satu kunci tulis per vault; `expectedMtime` wajib; tidak ada pembatasan tulis per folder di v1.
-4. Cadangan R2: satu arah, manual, tanpa penghapusan di R2, tanpa pemulihan di aplikasi.
-5. Klien R2 = `rusty-s3` + `reqwest` (`native-tls`), kredensial di keyring OS.
+Work sequentially; finish one phase completely before the next (B4 may run in parallel after B1).
 
-### 18.2 Asumsi (mohon dikoreksi bila keliru)
-1. `Settings` dan `Workspace` diperlakukan tak tembus oleh backend; validasi dan migrasi ada di frontend. `Settings` global di folder data aplikasi, `Workspace` per vault di `.kensidian/`.
-2. Backlink dihitung per **catatan sumber**; embed `![[...]]` dihitung sebagai tautan.
-3. Pencarian memakai tokenizer `unicode61` (kata dan awalan), tanpa pencocokan di tengah kata.
-4. Satu bucket boleh dipakai beberapa vault; awalan folder bawaan = nama vault (diisi frontend).
-5. Cadangan mencakup **semua** file non-tersembunyi (termasuk gambar/lampiran), bukan hanya `.md`, ditambah `.kensidian/config.json`. `workspace.json` dan `index.db` tidak dicadangkan.
-6. Satu instance aplikasi per pengguna.
-7. `line` pada `SearchHit` dan `BacklinkRef` berbasis 1.
+### Phase B0 — Skeleton
+`Cargo.toml` (§3.1), `lib.rs`, `error.rs`, `models.rs`, `state.rs`, `constants.rs`, stub all §12.3 commands returning `NOT_FOUND`.
+**Done when:**
+- [ ] `cargo check` is clean with pinned versions (report if `reqwest`/`rusty-s3` feature combinations need adjustment).
+- [ ] Frontend (non-mock) can invoke every command and receive a formatted `IpcError`.
 
-### 18.3 Pertanyaan terbuka
-1. Apakah **pemulihan dari R2** (unduh balik ke vault) perlu ada di dalam aplikasi? (v1: tidak, pemulihan manual.)
-2. Apakah file yang dihapus atau diganti nama di lokal perlu **ikut dihapus di R2** (mode cermin)? (v1: tidak.)
-3. Apakah `Settings` perlu ikut dicadangkan? (v1: tidak.)
+### Phase B1 — Vault and file operations
+`paths`, `names`, `atomic`, `write_lock`, `self_writes`, `vault_*`, `fs_*`, `note_*`, `reveal_in_file_manager`, `settings_*`, `workspace_*`, icon config.
+**Done when:**
+- [ ] Tests §16 items 1–3 and 5 pass.
+- [ ] Opening a vault, creating/renaming/deleting (to trash) notes and folders work; icon styles persist and migrate on rename.
+- [ ] Images in vault render via `asset://`; `.kensidian/` is unreadable via asset scope.
+
+### Phase B2 — Watcher and events
+Pipeline §9, `NotesCache`, `origin` classification, reconcile.
+**Done when:**
+- [ ] Test §16 item 4 passes.
+- [ ] Writing from an external editor emits `external`; saving from the app emits `self`; copying a folder with 100 notes emits `create` events for all of them.
+- [ ] 200 files changing simultaneously do not freeze the UI and batches arrive per §14.
+
+### Phase B3 — Index, search, backlinks
+Schema, indexer, `search_query`, `backlinks_*`, `index:status`.
+**Done when:**
+- [ ] Tests §16 items 6–9 and 12 pass.
+- [ ] Search and backlinks meet §14 targets; renaming a folder does not trigger content re-indexing.
+- [ ] Deleting `index.db` and reopening the vault rebuilds the index without errors.
+
+### Phase B4 — R2 Backup
+`sync/*`, `sync_*` commands, keyring.
+**Done when:**
+- [ ] Tests §16 items 10–11 pass and manual R2 tests pass.
+- [ ] Clicking sync twice in a row: the second run only scans and uploads nothing.
+- [ ] Secrets are not found in any file in the vault or in error messages.
+- [ ] Additional RAM during sync meets §14.
+
+### Phase B5 — Polish and measurement
+Measure all §14 targets and record in `PERF.md` (results, hardware, versions). Fix any misses.
+
+---
+
+## 18. Decisions, Assumptions, and Open Questions
+
+### 18.1 Binding decisions
+See also `DECISIONS.md`.
+1. Index at `.kensidian/index.db` (user decision).
+2. `origin` based on content fingerprint, matched when flushing batch.
+3. Single write lock per vault; `expectedMtime` required; no per-folder write restriction in v1.
+4. R2 backup: one-way, manual, no deletions in R2, no in-app restore.
+5. R2 client = `rusty-s3` + `reqwest` (`native-tls`), credentials in OS keyring.
+
+### 18.2 Assumptions (please correct if wrong)
+1. `Settings` and `Workspace` are treated as opaque by the backend; validation and migration live in the frontend. `Settings` is global in the app data folder, `Workspace` is per-vault in `.kensidian/`.
+2. Backlinks are counted per **source note**; embeds `![[...]]` count as links.
+3. Search uses the `unicode61` tokenizer (words and prefixes), without mid-word matching.
+4. One bucket may be shared by multiple vaults; default folder prefix = vault name (filled by frontend).
+5. Backup includes **all** non-hidden files (including images/attachments), not just `.md`, plus `.kensidian/config.json`. `workspace.json` and `index.db` are not backed up.
+6. One app instance per user.
+7. `line` in `SearchHit` and `BacklinkRef` is 1-based.
+
+### 18.3 Open questions
+1. Does **restore from R2** (download back to vault) need to be in-app? (v1: no, manual restore.)
+2. Should locally deleted or renamed files **also be deleted in R2** (mirror mode)? (v1: no.)
+3. Should `Settings` be backed up as well? (v1: no.)
