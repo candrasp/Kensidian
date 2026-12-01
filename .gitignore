@@ -74,6 +74,8 @@ DOKUMEN-UJI.md
 APLIKASI-ANDROID.md
 Suport-mac-linux.md
 devlog/
+GEMINI.md
+CLAUDE.md
 
 # tokenade — per-project cache / scaffold flag / dedup refs
 .tokenade/
