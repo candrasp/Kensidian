@@ -300,6 +300,7 @@ export const idMessages = {
   mdTipCode: 'Blok kode dengan tombol salin instan',
   noteConflictError: 'File diubah di luar aplikasi. Simpan dibatalkan agar tidak menimpa perubahan eksternal.',
   saveFailedError: 'Gagal menyimpan catatan.',
+  followOnThreads: (handle: string) => `Ikuti di Threads (${handle})`,
 } as const
 
 type WidenMessages<T> = {

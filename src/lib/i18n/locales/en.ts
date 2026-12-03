@@ -302,4 +302,5 @@ export const enMessages: Messages = {
   mdTipCode: 'Code block with instant copy button',
   noteConflictError: 'File was modified externally. Save paused to avoid overwriting changes.',
   saveFailedError: 'Failed to save note.',
+  followOnThreads: (handle: string) => `Follow on Threads (${handle})`,
 }

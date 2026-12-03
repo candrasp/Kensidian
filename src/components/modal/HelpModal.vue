@@ -14,7 +14,13 @@ import {
 import { getVersion } from '@tauri-apps/api/app'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { t } from '@/lib/i18n'
-import { APP_NAME, APP_VERSION, APP_GITHUB_URL } from '@/lib/constants'
+import {
+  APP_NAME,
+  APP_VERSION,
+  APP_GITHUB_URL,
+  APP_THREADS_URL,
+  APP_THREADS_HANDLE,
+} from '@/lib/constants'
 import { useUpdater } from '@/composables/useUpdater'
 import { useToastStore } from '@/stores/toast'
 
@@ -102,6 +108,10 @@ async function openLicense() {
   await openUrl(`${APP_GITHUB_URL}/blob/main/LICENSE`)
 }
 
+async function openThreads() {
+  await openUrl(APP_THREADS_URL)
+}
+
 function formatDate(dateStr: string): string {
   try {
     return new Intl.DateTimeFormat('id-ID', {
@@ -176,8 +186,8 @@ function formatDate(dateStr: string): string {
       <!-- Content Area -->
       <div class="flex-1 overflow-y-auto p-4 text-xs">
         <!-- Tab 1: About -->
-        <div v-if="activeTab === 'about'" class="flex flex-col items-center justify-between h-full py-4 text-center">
-          <div class="flex flex-col items-center space-y-3">
+        <div v-if="activeTab === 'about'" class="flex flex-col items-center h-full text-center">
+          <div class="flex-1 flex flex-col items-center justify-center space-y-3">
             <img src="/logo.png" alt="Logo" class="h-14 w-14 rounded-lg drop-shadow-sm" />
             <div>
               <h3 class="text-sm font-bold text-fg">{{ APP_NAME }}</h3>
@@ -239,15 +249,24 @@ function formatDate(dateStr: string): string {
             </div>
           </div>
 
-          <div class="text-xs text-fg/70 border-t border-line/60 pt-3 w-full flex items-center justify-center gap-1.5">
-            <span>{{ t.copyrightText }}</span>
-            <span>·</span>
+          <div class="text-xs text-fg/70 border-t border-line/60 pt-4 w-full flex flex-col items-center gap-1.5">
+            <div class="flex items-center justify-center gap-1.5">
+              <span>{{ t.copyrightText }}</span>
+              <span>·</span>
+              <button
+                type="button"
+                class="text-accent hover:underline cursor-pointer outline-none"
+                @click="openLicense"
+              >
+                {{ t.licenseLabel }}
+              </button>
+            </div>
             <button
               type="button"
-              class="text-accent hover:underline cursor-pointer outline-none"
-              @click="openLicense"
+              class="text-[11px] text-fg-muted hover:text-accent hover:underline cursor-pointer outline-none transition-colors"
+              @click="openThreads"
             >
-              {{ t.licenseLabel }}
+              {{ t.followOnThreads(APP_THREADS_HANDLE) }}
             </button>
           </div>
         </div>

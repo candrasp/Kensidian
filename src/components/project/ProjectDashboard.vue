@@ -286,7 +286,7 @@ onUnmounted(() => {
               <PopoverTrigger as-child>
                 <button
                   type="button"
-                  class="text-[11px] text-fg-muted hover:text-fg hover:underline transition-colors cursor-pointer"
+                  class="text-[11px] text-accent hover:underline transition-colors cursor-pointer"
                 >
                   {{ t.projectDepsCount(stackInfo.dependencies.length) }}
                 </button>

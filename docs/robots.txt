@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://kensidian.kenvano.my.id/sitemap.xml

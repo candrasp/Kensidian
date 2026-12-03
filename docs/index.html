@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kensidian — Markdown Notes for Developers</title>
+    <meta
+      name="description"
+      content="Markdown notes for developers, with your project right beside them. Fast, local-first workspace with 6 themes, AI-ready devlogs, and integrated Project Mode."
+    />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#21252b" />
+    <link rel="canonical" href="https://kensidian.kenvano.my.id/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://kensidian.kenvano.my.id/" />
+    <meta property="og:title" content="Kensidian — Markdown Notes for Developers" />
+    <meta
+      property="og:description"
+      content="Markdown notes for developers, with your project right beside them. Fast, local-first workspace with 6 themes, AI-ready devlogs, and integrated Project Mode."
+    />
+    <meta property="og:image" content="https://kensidian.kenvano.my.id/img/one-dark.webp" />
+    <meta property="og:image:type" content="image/webp" />
+    <meta property="og:image:alt" content="Kensidian Markdown notes app with One Dark theme" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Kensidian — Markdown Notes for Developers" />
+    <meta
+      name="twitter:description"
+      content="Markdown notes for developers, with your project right beside them. Fast, local-first workspace with 6 themes, AI-ready devlogs, and integrated Project Mode."
+    />
+    <meta name="twitter:image" content="https://kensidian.kenvano.my.id/img/one-dark.webp" />
+    <meta name="twitter:image:alt" content="Kensidian Markdown notes app with One Dark theme" />
+    <link rel="icon" type="image/x-icon" href="./favicon.ico" />
+    <link rel="icon" type="image/png" href="./logo.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Kensidian",
+        "operatingSystem": "Windows, macOS, Linux",
+        "applicationCategory": "ProductivityApplication",
+        "softwareVersion": "1.3.5",
+        "description": "Markdown notes for developers, with your project right beside them. Fast, local-first workspace with 6 themes, AI-ready devlogs, and integrated Project Mode.",
+        "url": "https://kensidian.kenvano.my.id/",
+        "image": "https://kensidian.kenvano.my.id/img/one-dark.webp",
+        "screenshot": "https://kensidian.kenvano.my.id/img/one-dark.webp",
+        "downloadUrl": "https://github.com/candrasp/Kensidian/releases/latest",
+        "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+        "author": {
+          "@type": "Person",
+          "name": "CandraSP"
+        },
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header>
+      <div class="container nav">
+        <a href="#" class="brand">
+          <img src="./logo.png" alt="Kensidian Logo" width="28" height="28" />
+          <span>Kensidian</span>
+        </a>
+        <div class="nav-right">
+          <nav class="nav-links">
+            <a href="#preview" data-i18n="navPreview">Themes</a>
+            <a href="#features" data-i18n="navFeatures">Features</a>
+            <a href="#download" data-i18n="navDownload">Download</a>
+            <a href="https://github.com/candrasp/Kensidian" target="_blank" rel="noopener">GitHub</a>
+          </nav>
+          <div class="lang-switch" role="group" aria-label="Language switcher">
+            <button type="button" class="lang-btn active" data-lang="en">EN</button>
+            <button type="button" class="lang-btn" data-lang="id">ID</button>
+          </div>
+          <button
+            type="button"
+            id="menuToggle"
+            class="menu-toggle"
+            aria-label="Toggle navigation"
+            aria-expanded="false"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="4" y1="6" x2="20" y2="6" />
+              <line x1="4" y1="12" x2="20" y2="12" />
+              <line x1="4" y1="18" x2="20" y2="18" />
+            </svg>
+          </button>
+        </div>
+      </div>
+      <nav class="mobile-nav" id="mobileNav" aria-label="Mobile navigation">
+        <a href="#preview" data-i18n="navPreview">Themes</a>
+        <a href="#features" data-i18n="navFeatures">Features</a>
+        <a href="#download" data-i18n="navDownload">Download</a>
+        <a href="https://github.com/candrasp/Kensidian" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </header>
+
+    <main class="container">
+      <section class="hero">
+        <div class="pill" id="heroVersionBadge" data-i18n="heroBadge">v1.3.5 · Free &amp; Open Source (GPL-3.0)</div>
+        <h1 data-i18n="heroTitle">
+          Markdown notes for developers, with your project right beside them.
+        </h1>
+        <p data-i18n="heroDesc">
+          A fast, local-first Markdown workspace with 6 curated themes, AI-ready devlogs, and an
+          integrated Project Mode for your codebases.
+        </p>
+        <div class="cta-group">
+          <a
+            id="heroDownloadBtn"
+            href="https://github.com/candrasp/Kensidian/releases/latest"
+            target="_blank"
+            rel="noopener"
+            class="btn-primary"
+          >
+            <span data-i18n="downloadCta">Download Latest Release</span>
+          </a>
+          <a
+            href="https://github.com/candrasp/Kensidian"
+            target="_blank"
+            rel="noopener"
+            class="btn-secondary"
+            data-i18n="githubCta"
+          >
+            View on GitHub
+          </a>
+        </div>
+        <div class="platforms-note" data-i18n="platformsNote">
+          Available for Windows, macOS, and Linux · No account required
+        </div>
+      </section>
+
+      <section class="preview-section" id="preview">
+        <div class="theme-bar" role="group" aria-label="Theme preview">
+          <button type="button" class="theme-chip active" data-img="./img/one-dark.webp" data-label="One Dark">One Dark</button>
+          <button type="button" class="theme-chip" data-img="./img/nord-dark.webp" data-label="Nord Dark">Nord Dark</button>
+          <button type="button" class="theme-chip" data-img="./img/minimal.webp" data-label="Obsidian Minimal">Obsidian Minimal</button>
+          <button type="button" class="theme-chip" data-img="./img/tokyo-night.webp" data-label="Tokyo Night">Tokyo Night</button>
+          <button type="button" class="theme-chip" data-img="./img/catppuccin.webp" data-label="Catppuccin">Catppuccin</button>
+          <button type="button" class="theme-chip" data-img="./img/warm-sepia.webp" data-label="Warm Sepia">Warm Sepia</button>
+        </div>
+
+        <div class="preview-frame">
+          <img
+            id="themePreviewImg"
+            class="preview-img"
+            src="./img/one-dark.webp"
+            alt="Kensidian Markdown notes app — One Dark theme interface"
+          />
+        </div>
+      </section>
+
+      <section class="section" id="features">
+        <h2 class="section-title" data-i18n="featuresTitle">Built to stay fast and simple</h2>
+        <p class="section-sub" data-i18n="featuresSub">
+          Everything you need for daily notes and coding projects, without cloud lock-in or bloat.
+        </p>
+
+        <div class="grid">
+          <div class="card">
+            <h3>
+              <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="9" rx="1" />
+                <rect x="14" y="3" width="7" height="5" rx="1" />
+                <rect x="14" y="12" width="7" height="9" rx="1" />
+                <rect x="3" y="16" width="7" height="5" rx="1" />
+              </svg>
+              <span data-i18n="f5Title">Integrated Project Mode</span>
+            </h3>
+            <p data-i18n="f5Desc">
+              Turn any project folder into a dashboard tracking Git status, ROADMAP.md, TODO.md,
+              BUG.md, and CHANGELOG.md.
+            </p>
+          </div>
+          <div class="card">
+            <h3>
+              <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <polyline points="12 7 12 12 15.5 14" />
+              </svg>
+              <span data-i18n="f4Title">AI-Ready Devlog &amp; One-Click Copy</span>
+            </h3>
+            <p data-i18n="f4Desc">
+              Log coding sessions in devlog/ and copy structured agent prompts or full note context
+              in one click.
+            </p>
+          </div>
+          <div class="card">
+            <h3>
+              <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="8" y1="13" x2="16" y2="13" />
+                <line x1="8" y1="17" x2="13" y2="17" />
+              </svg>
+              <span data-i18n="f3Title">Callouts, WikiLinks &amp; KaTeX</span>
+            </h3>
+            <p data-i18n="f3Desc">
+              Obsidian-style callouts, interactive checklists, KaTeX math, color swatches, and 6
+              curated themes.
+            </p>
+          </div>
+          <div class="card">
+            <h3>
+              <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="4 17 10 11 4 5" />
+                <line x1="12" y1="19" x2="20" y2="19" />
+              </svg>
+              <span data-i18n="f6Title">Instant Search &amp; CLI Commands</span>
+            </h3>
+            <p data-i18n="f6Desc">
+              Jump across notes with Quick Switcher, filter document outlines, and copy detected
+              project CLI commands.
+            </p>
+          </div>
+          <div class="card">
+            <h3>
+              <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="11" rx="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+              <span data-i18n="f1Title">100% Local &amp; Private</span>
+            </h3>
+            <p data-i18n="f1Desc">
+              Your notes stay on your own drive as standard Markdown files. No forced cloud sync, no
+              tracking, no account needed.
+            </p>
+          </div>
+          <div class="card">
+            <h3>
+              <svg class="card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+              </svg>
+              <span data-i18n="f2Title">Lightweight Native App</span>
+            </h3>
+            <p data-i18n="f2Desc">
+              Powered by Tauri 2 and Rust for instant startup and low memory usage compared to heavy
+              Electron apps.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="project-mode">
+        <h2 class="section-title" data-i18n="pmTitle">Built-in Project Mode</h2>
+        <p class="section-sub" data-i18n="pmSub">
+          Track Git status, coding devlogs, and live checklist progress from ROADMAP.md, TODO.md,
+          BUG.md, and CHANGELOG.md right alongside your notes.
+        </p>
+        <div class="showcase">
+          <div class="showcase-media">
+            <img
+              class="preview-img"
+              src="./img/project-mode.gif"
+              alt="Kensidian Project Mode dashboard showing Git status, devlogs, ROADMAP.md, TODO.md, and BUG.md"
+              loading="lazy"
+            />
+          </div>
+        </div>
+      </section>
+
+      <section class="cta-box" id="download">
+        <h2 data-i18n="ctaTitle">Download Kensidian</h2>
+        <p data-i18n="ctaDesc">
+          Choose your operating system. Always points to the latest GitHub release.
+        </p>
+
+        <div class="os-tabs" role="tablist" aria-label="Operating system">
+          <button type="button" class="os-tab active" data-os="windows" role="tab">
+            <svg class="os-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M3 4.5L11.2 3.3V11.3H3V4.5ZM12.3 3.1L21 1.8V11.3H12.3V3.1ZM3 12.4H11.2V20.5L3 19.3V12.4ZM12.3 12.4H21V22L12.3 20.7V12.4Z" />
+            </svg>
+            <span>Windows</span>
+          </button>
+          <button type="button" class="os-tab" data-os="macos" role="tab">
+            <svg class="os-icon" viewBox="0 0 384 512" fill="currentColor" aria-hidden="true">
+              <path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z" />
+            </svg>
+            <span>macOS</span>
+          </button>
+          <button type="button" class="os-tab" data-os="linux" role="tab">
+            <svg class="os-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="4 17 10 11 4 5" />
+              <line x1="12" y1="19" x2="20" y2="19" />
+            </svg>
+            <span>Linux</span>
+          </button>
+        </div>
+
+        <div class="os-panel">
+          <div class="install-actions">
+            <a
+              id="osPrimaryBtn"
+              href="https://github.com/candrasp/Kensidian/releases/latest"
+              target="_blank"
+              rel="noopener"
+              class="btn-primary"
+            >
+              Download
+            </a>
+            <a
+              id="osSecondaryBtn"
+              href="https://github.com/candrasp/Kensidian/releases/latest"
+              target="_blank"
+              rel="noopener"
+              class="btn-secondary"
+              style="display: none"
+            >
+              Alternative
+            </a>
+          </div>
+          <div class="install-note" id="installNote"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="container footer-inner">
+        <div class="footer-meta">
+          <span>© 2026 CandraSP</span>
+          <span class="footer-dot">·</span>
+          <a
+            href="https://github.com/candrasp/Kensidian/blob/main/LICENSE"
+            target="_blank"
+            rel="noopener"
+            >GNU GPLv3</a
+          >
+        </div>
+        <div class="footer-links">
+          <a href="https://github.com/candrasp/Kensidian" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://www.threads.com/@kenvanoprabowo" target="_blank" rel="noopener"
+            >Threads (@kenvanoprabowo)</a
+          >
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      const copy = {
+        en: {
+          navPreview: 'Themes',
+          navFeatures: 'Features',
+          navDownload: 'Download',
+          heroBadge: 'v1.3.5 · Free & Open Source (GPL-3.0)',
+          heroTitle: 'Markdown notes for developers, with your project right beside them.',
+          heroDesc:
+            'A fast, local-first Markdown workspace with 6 curated themes, AI-ready devlogs, and an integrated Project Mode for your codebases.',
+          downloadCta: 'Download Latest Release',
+          githubCta: 'View on GitHub',
+          platformsNote: 'Available for Windows, macOS, and Linux · No account required',
+          featuresTitle: 'Built to stay fast and simple',
+          featuresSub:
+            'Everything you need for daily notes and coding projects, without cloud lock-in or bloat.',
+          f1Title: '100% Local & Private',
+          f1Desc:
+            'Your notes stay on your own drive as standard Markdown files. No forced cloud sync, no tracking, no account needed.',
+          f2Title: 'Lightweight Native App',
+          f2Desc:
+            'Powered by Tauri 2 and Rust for instant startup and low memory usage compared to heavy Electron apps.',
+          f3Title: 'Callouts, WikiLinks & KaTeX',
+          f3Desc:
+            'Obsidian-style callouts, interactive checklists, KaTeX math, color swatches, and 6 curated themes.',
+          f4Title: 'AI-Ready Devlog & One-Click Copy',
+          f4Desc:
+            'Log coding sessions in devlog/ and copy structured agent prompts or full note context in one click.',
+          f5Title: 'Integrated Project Mode',
+          f5Desc:
+            'Turn any project folder into a dashboard tracking Git status, ROADMAP.md, TODO.md, BUG.md, and CHANGELOG.md.',
+          f6Title: 'Instant Search & CLI Commands',
+          f6Desc:
+            'Jump across notes with Quick Switcher, filter document outlines, and copy detected project CLI commands.',
+          pmTitle: 'Built-in Project Mode',
+          pmSub:
+            'Track Git status, coding devlogs, and live checklist progress from ROADMAP.md, TODO.md, BUG.md, and CHANGELOG.md right alongside your notes.',
+          ctaTitle: 'Download Kensidian',
+          ctaDesc: 'Choose your operating system. Always points to the latest GitHub release.',
+          downloadFor: (osLabel, ext, ver) => `Download ${ver} for ${osLabel} (${ext})`,
+          downloadAlt: (ext) => `Download ${ext}`,
+          allReleases: 'All releases on GitHub',
+          noteWindows:
+            '<strong>Windows Security Note:</strong> Because the app is not EV-signed yet, Windows SmartScreen may show <em>"Windows protected your PC"</em>. Click <strong>More info</strong> → <strong>Run anyway</strong>.',
+          noteMacos:
+            '<strong>macOS Gatekeeper Note:</strong> If macOS blocks opening the app, right-click <strong>Kensidian.app</strong> → <strong>Open</strong>, or run <code>xattr -cr /Applications/Kensidian.app</code> in Terminal.',
+          noteLinux:
+            '<strong>Linux Note:</strong> For <code>.AppImage</code>, make it executable first via <code>chmod +x Kensidian*.AppImage</code> or Properties → Allow executing file as program.',
+        },
+        id: {
+          navPreview: 'Tema',
+          navFeatures: 'Fitur',
+          navDownload: 'Unduh',
+          heroBadge: 'v1.3.5 · Gratis & Open Source (GPL-3.0)',
+          heroTitle: 'Catatan Markdown untuk developer, dengan proyekmu tepat di sebelahnya.',
+          heroDesc:
+            'Workspace Markdown lokal yang cepat dengan 6 skema tema, devlog siap pakai untuk AI agent, dan Project Mode terintegrasi.',
+          downloadCta: 'Unduh Rilis Terbaru',
+          githubCta: 'Lihat di GitHub',
+          platformsNote: 'Tersedia untuk Windows, macOS, dan Linux · Tanpa perlu akun',
+          featuresTitle: 'Dirancang tetap cepat dan sederhana',
+          featuresSub:
+            'Semua yang kamu butuhkan untuk catatan harian dan proyek koding, tanpa ketergantungan cloud.',
+          f1Title: '100% Lokal & Privat',
+          f1Desc:
+            'Catatanmu tetap tersimpan di drive sendiri sebagai file Markdown standar. Tanpa cloud paksa, tanpa pelacakan, tanpa akun.',
+          f2Title: 'Aplikasi Native yang Ringan',
+          f2Desc:
+            'Dibangun dengan Tauri 2 dan Rust agar terbuka instan dan hemat memori dibanding aplikasi Electron yang berat.',
+          f3Title: 'Callouts, WikiLinks & KaTeX',
+          f3Desc:
+            'Callouts bergaya Obsidian, checklist interaktif, rumus KaTeX, swatch warna, dan 6 skema tema pilihan.',
+          f4Title: 'Devlog & Prompt Siap AI Agent',
+          f4Desc:
+            'Catat sesi koding di devlog/ dan salin prompt terstruktur untuk AI agent atau isi catatan dalam satu klik.',
+          f5Title: 'Project Mode Terintegrasi',
+          f5Desc:
+            'Ubah folder proyek menjadi dashboard untuk memantau status Git, ROADMAP.md, TODO.md, BUG.md, dan CHANGELOG.md.',
+          f6Title: 'Pencarian Instan & Perintah CLI',
+          f6Desc:
+            'Lompat antar catatan lewat Quick Switcher, filter outline dokumen, dan salin perintah CLI proyek.',
+          pmTitle: 'Dashboard Proyek Bawaan',
+          pmSub:
+            'Pantau status Git, devlog sesi koding, serta progres checklist dari ROADMAP.md, TODO.md, BUG.md, dan CHANGELOG.md langsung di sebelah catatanmu.',
+          ctaTitle: 'Unduh Kensidian',
+          ctaDesc: 'Pilih sistem operasimu. Selalu mengarah ke rilis GitHub terbaru.',
+          downloadFor: (osLabel, ext, ver) => `Unduh ${ver} untuk ${osLabel} (${ext})`,
+          downloadAlt: (ext) => `Unduh ${ext}`,
+          allReleases: 'Semua rilis di GitHub',
+          noteWindows:
+            '<strong>Catatan Keamanan Windows:</strong> Karena aplikasi belum memakai sertifikat berbayar (EV), Windows SmartScreen mungkin menampilkan <em>"Windows protected your PC"</em>. Klik <strong>More info</strong> → <strong>Run anyway</strong>.',
+          noteMacos:
+            '<strong>Catatan Gatekeeper macOS:</strong> Jika macOS menahan aplikasi, klik kanan <strong>Kensidian.app</strong> → <strong>Open</strong>, atau jalankan <code>xattr -cr /Applications/Kensidian.app</code> di Terminal.',
+          noteLinux:
+            '<strong>Catatan Linux:</strong> Untuk file <code>.AppImage</code>, beri izin eksekusi terlebih dahulu dengan <code>chmod +x Kensidian*.AppImage</code> sebelum dijalankan.',
+        },
+      }
+
+      const RELEASE_FALLBACK = 'https://github.com/candrasp/Kensidian/releases/latest'
+      const langButtons = document.querySelectorAll('.lang-btn')
+      const menuToggle = document.getElementById('menuToggle')
+      const mobileNav = document.getElementById('mobileNav')
+      const themeButtons = document.querySelectorAll('.theme-chip')
+      const themePreviewImg = document.getElementById('themePreviewImg')
+      const osTabs = document.querySelectorAll('.os-tab')
+      const heroVersionBadge = document.getElementById('heroVersionBadge')
+      const heroDownloadBtn = document.getElementById('heroDownloadBtn')
+      const osPrimaryBtn = document.getElementById('osPrimaryBtn')
+      const osSecondaryBtn = document.getElementById('osSecondaryBtn')
+      const installNote = document.getElementById('installNote')
+
+      let currentLang = navigator.language.toLowerCase().startsWith('id') ? 'id' : 'en'
+      let latestVersion = 'v1.3.5'
+      let releaseAssets = {
+        windows: { primary: null, secondary: null, primaryExt: '.exe', secondaryExt: '.msi' },
+        macos: { primary: null, secondary: null, primaryExt: '.dmg', secondaryExt: '' },
+        linux: { primary: null, secondary: null, primaryExt: '.AppImage', secondaryExt: '.deb' },
+      }
+
+      function detectOS() {
+        const ua = (navigator.userAgentData?.platform || navigator.userAgent || '').toLowerCase()
+        if (ua.includes('mac')) return 'macos'
+        if (ua.includes('linux')) return 'linux'
+        return 'windows'
+      }
+
+      let activeOs = detectOS()
+
+      function osDisplayName(os) {
+        if (os === 'macos') return 'macOS'
+        if (os === 'linux') return 'Linux'
+        return 'Windows'
+      }
+
+      function renderDownloadUI() {
+        const dict = copy[currentLang] || copy.en
+        const detectedAsset = releaseAssets[activeOs]
+        const heroAsset = releaseAssets[detectOS()]
+
+        heroDownloadBtn.href = heroAsset.primary || RELEASE_FALLBACK
+        heroDownloadBtn.textContent = dict.downloadFor(
+          osDisplayName(detectOS()),
+          heroAsset.primaryExt,
+          latestVersion
+        )
+
+        osPrimaryBtn.href = detectedAsset.primary || RELEASE_FALLBACK
+        osPrimaryBtn.textContent = dict.downloadFor(
+          osDisplayName(activeOs),
+          detectedAsset.primaryExt,
+          latestVersion
+        )
+
+        if (detectedAsset.secondary) {
+          osSecondaryBtn.style.display = 'inline-flex'
+          osSecondaryBtn.href = detectedAsset.secondary
+          osSecondaryBtn.textContent = dict.downloadAlt(detectedAsset.secondaryExt)
+        } else {
+          osSecondaryBtn.style.display = 'inline-flex'
+          osSecondaryBtn.href = RELEASE_FALLBACK
+          osSecondaryBtn.textContent = dict.allReleases
+        }
+
+        if (activeOs === 'windows') installNote.innerHTML = dict.noteWindows
+        else if (activeOs === 'macos') installNote.innerHTML = dict.noteMacos
+        else installNote.innerHTML = dict.noteLinux
+
+        osTabs.forEach((tab) => {
+          const isSelected = tab.getAttribute('data-os') === activeOs
+          tab.classList.toggle('active', isSelected)
+          tab.setAttribute('aria-selected', String(isSelected))
+        })
+      }
+
+      function setLang(lang) {
+        currentLang = lang
+        const dict = copy[lang] || copy.en
+        document.documentElement.lang = lang
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const key = el.getAttribute('data-i18n')
+          if (!dict[key]) return
+          el.textContent = dict[key]
+        })
+        if (heroVersionBadge) {
+          heroVersionBadge.textContent = heroVersionBadge.textContent.replace(/^v[\d.]+/, latestVersion)
+        }
+        langButtons.forEach((btn) => {
+          btn.classList.toggle('active', btn.getAttribute('data-lang') === lang)
+        })
+        renderDownloadUI()
+      }
+
+      langButtons.forEach((btn) => {
+        btn.addEventListener('click', () => setLang(btn.getAttribute('data-lang')))
+      })
+
+      if (menuToggle && mobileNav) {
+        menuToggle.addEventListener('click', () => {
+          const isOpen = mobileNav.classList.toggle('open')
+          menuToggle.setAttribute('aria-expanded', String(isOpen))
+        })
+        mobileNav.querySelectorAll('a').forEach((link) => {
+          link.addEventListener('click', () => {
+            mobileNav.classList.remove('open')
+            menuToggle.setAttribute('aria-expanded', 'false')
+          })
+        })
+      }
+
+      osTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          activeOs = tab.getAttribute('data-os')
+          renderDownloadUI()
+        })
+      })
+
+      themeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const imgPath = btn.getAttribute('data-img')
+          const label = btn.getAttribute('data-label')
+          if (imgPath) {
+            themePreviewImg.src = imgPath
+            themePreviewImg.alt = `Kensidian Markdown notes app — ${label} theme interface`
+          }
+          themeButtons.forEach((b) => b.classList.toggle('active', b === btn))
+        })
+      })
+
+      async function loadLatestRelease() {
+        try {
+          const res = await fetch('https://api.github.com/repos/candrasp/Kensidian/releases/latest')
+          if (!res.ok) return
+          const data = await res.json()
+          if (data.tag_name) {
+            latestVersion = data.tag_name.startsWith('v') ? data.tag_name : `v${data.tag_name}`
+          }
+          const assets = Array.isArray(data.assets) ? data.assets : []
+          const findUrl = (ext) =>
+            assets.find((a) => a.name && a.name.toLowerCase().endsWith(ext) && !a.name.endsWith('.sig'))
+              ?.browser_download_url || null
+
+          releaseAssets = {
+            windows: {
+              primary: findUrl('.exe') || findUrl('.msi'),
+              secondary: findUrl('.exe') ? findUrl('.msi') : null,
+              primaryExt: findUrl('.exe') ? '.exe' : '.msi',
+              secondaryExt: '.msi',
+            },
+            macos: {
+              primary: findUrl('.dmg'),
+              secondary: null,
+              primaryExt: '.dmg',
+              secondaryExt: '',
+            },
+            linux: {
+              primary: findUrl('.appimage') || findUrl('.deb'),
+              secondary: findUrl('.appimage') ? findUrl('.deb') : null,
+              primaryExt: findUrl('.appimage') ? '.AppImage' : '.deb',
+              secondaryExt: '.deb',
+            },
+          }
+          setLang(currentLang)
+        } catch {
+          // Fallback ke tautan releases/latest jika GitHub API tidak dapat diakses
+        }
+      }
+
+      setLang(currentLang)
+      loadLatestRelease()
+    </script>
+  </body>
+</html>
