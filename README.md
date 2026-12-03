@@ -10,7 +10,8 @@
 </p>
 
 <p align="center">
-  <strong>A fast, lightweight local Markdown note-taking app — your coding project companion.</strong>
+  <strong>A fast, lightweight local Markdown note-taking app — your coding project companion.</strong><br />
+  🌐 <a href="https://kensidian.kenvano.my.id"><strong>kensidian.kenvano.my.id</strong></a>
 </p>
 
 <p align="center">
@@ -74,7 +75,8 @@ Download the latest installer for your operating system from **[GitHub Releases]
 - **Auto-Save**: Changes are saved automatically after you stop typing. No need to press `Ctrl+S`.
 - **Smart Navigation**: Opening existing notes goes straight to View Mode; creating new notes opens Edit Mode.
 
-### 2. Interactive Tables, SVG Code Blocks & Math
+### 2. Interactive Tables, Callouts, SVG Code Blocks & Math
+- **Obsidian-Style Callouts**: Supports `> [!TYPE]` admonitions (`note`, `info`, `todo`, `tip`, `warning`, `danger`, `bug`, `quote`, etc.) with custom titles, collapsible `+`/`-` folding, and a selector dropdown in the Format Toolbar.
 - **In-Place Tables**: Edit table cells directly in the editor without reverting to raw Markdown, with `Tab`/`Enter` navigation, add/remove rows and columns, **Show Markdown** button, and one-click delete.
 - **Code Blocks & SVG Preview**: Syntax highlighting, copy button, and live visual preview for **SVG** code blocks.
 - **Math Notation**: Supports mathematical notation rendering with **KaTeX**.
@@ -93,7 +95,7 @@ Checkboxes are clickable directly in **View** and **Edit** Mode, with expressive
 - Perfect for AI Agent workflows — no need to manually select all text (`Ctrl+A` then `Ctrl+C`).
 
 ### 6. Auto Outline, Media & Writing Tools
-- **Right Sidebar Outline (`Ctrl+Alt+\`)**: Real-time `H1`–`H6` heading extraction with active heading highlight and smooth scroll.
+- **Right Sidebar Outline (`Ctrl+Alt+\`)**: Real-time `H1`–`H6` heading extraction with active heading highlight, smooth scroll, and a built-in case-insensitive heading filter.
 - **Integrated Image Management**: Paste screenshots from clipboard (`Ctrl+V`) or drag images into the editor (saved to `.kensidian/assets/`), with size controls (25%, 50%, 100% presets, ±50px, or drag *grip handle*).
 - **Format Toolbar & Quick Search**: Full format toolbar, Obsidian-style context menu, minimal editor search panel (`Ctrl+F`), and fuzzy **Quick Switcher** (`Ctrl+O`).
 
@@ -164,4 +166,5 @@ Distributed under the **[GNU General Public License v3.0 (GPL-3.0)](https://gith
 
 ## 🌐 Connect
 
+- **Website:** [kensidian.kenvano.my.id](https://kensidian.kenvano.my.id)
 - **Threads:** [@kenvanoprabowo](https://www.threads.com/@kenvanoprabowo)

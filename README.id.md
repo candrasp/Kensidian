@@ -10,7 +10,8 @@
 </p>
 
 <p align="center">
-  <strong>Aplikasi catatan Markdown desktop lokal yang ringan dan cepat — sekaligus pendamping proyek koding.</strong>
+  <strong>Aplikasi catatan Markdown desktop lokal yang ringan dan cepat — sekaligus pendamping proyek koding.</strong><br />
+  🌐 <a href="https://kensidian.kenvano.my.id"><strong>kensidian.kenvano.my.id</strong></a>
 </p>
 
 <p align="center">
@@ -74,7 +75,8 @@ Unduh installer terbaru sesuai sistem operasi Anda dari **[GitHub Releases](http
 - **Autosave Otomatis**: Perubahan disimpan otomatis secara aman setelah Anda berhenti mengetik, tanpa perlu menekan `Ctrl+S`.
 - **Navigasi Cerdas**: Membuka catatan lama otomatis masuk ke Mode View agar siap dibaca; membuat catatan baru langsung masuk ke Mode Edit.
 
-### 2. Tabel Interaktif, Blok Kode SVG & Matematika
+### 2. Tabel Interaktif, Callouts, Blok Kode SVG & Matematika
+- **Callouts Bergaya Obsidian**: Mendukung blok `> [!TYPE]` (`note`, `info`, `todo`, `tip`, `warning`, `danger`, `bug`, `quote`, dll.) lengkap dengan judul kustom, lipatan `+`/`-` (*collapsible*), dan dropdown pemilih tipe di Format Toolbar.
 - **Tabel In-Place**: Edit sel tabel langsung di editor tanpa terbongkar menjadi teks mentah, lengkap dengan navigasi `Tab`/`Enter`, tambah/hapus baris dan kolom, tombol **Show Markdown**, serta hapus tabel satu klik.
 - **Blok Kode & Pratinjau SVG**: Dilengkapi *syntax highlighting*, tombol salin kode, serta pratinjau visual langsung untuk blok kode **SVG**.
 - **Rumus Matematika**: Mendukung penulisan notasi matematika dengan **KaTeX**.
@@ -93,7 +95,7 @@ Checkbox dapat diklik langsung di **Mode View** maupun **Mode Edit**, dengan duk
 - Praktis untuk alur kerja bersama AI Agent tanpa perlu menyeleksi teks secara manual (`Ctrl+A` lalu `Ctrl+C`).
 
 ### 6. Daftar Isi Otomatis (Outline), Media & Alat Tulis Cepat
-- **Outline Sidebar Kanan (`Ctrl+Alt+\`)**: Ekstraksi heading `H1`–`H6` secara real-time dengan highlight heading aktif dan *smooth scroll*.
+- **Outline Sidebar Kanan (`Ctrl+Alt+\`)**: Ekstraksi heading `H1`–`H6` secara real-time dengan highlight heading aktif, *smooth scroll*, serta filter pencarian heading.
 - **Manajemen Gambar Terintegrasi**: Tempel screenshot langsung dari clipboard (`Ctrl+V`) atau seret gambar ke editor (tersimpan rapi di `.kensidian/assets/`), lengkap dengan kontrol ukuran visual (preset 25%, 50%, 100%, ±50px, atau drag *grip handle*).
 - **Toolbar Format & Pencarian Cepat**: Format toolbar lengkap, context menu bergaya Obsidian, panel pencarian editor (`Ctrl+F`) minimalis, serta **Quick Switcher** (`Ctrl+O`) berbasis pencarian fuzzy.
 
@@ -164,4 +166,5 @@ Didistribusikan di bawah lisensi **[GNU General Public License v3.0 (GPL-3.0)](h
 
 ## 🌐 Terhubung
 
+- **Website:** [kensidian.kenvano.my.id](https://kensidian.kenvano.my.id)
 - **Threads:** [@kenvanoprabowo](https://www.threads.com/@kenvanoprabowo)

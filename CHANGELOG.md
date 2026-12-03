@@ -2,6 +2,15 @@
 
 All notable changes to the Kensidian application will be documented in this file.
 
+## [1.3.5] - 2026-12-03
+### Changed
+- **External HTTPS Images in CSP (`tauri.conf.json`):** Added `https:` to the `img-src` Content Security Policy directive so external HTTPS images (such as README badges) render in installed production builds.
+- **Project Dependencies Link Styling (`ProjectDashboard.vue`):** Styled the dependencies count trigger in the Project Dashboard header with `text-accent` and `hover:underline` to match other interactive links.
+
+### Fixed
+- **About Modal Vertical Alignment & Footer Spacing (`HelpModal.vue`):** Centered the About tab content vertically and balanced the footer top and bottom spacing.
+- **Dark Theme Bold & Heading Contrast (`themes.css`):** Added palette-matched `--strong` overrides for `minimal`, `tokyonight`, `catppuccin`, and `sepia` dark schemes, and improved `--h5`/`--h6` contrast on `minimal` dark.
+
 ## [1.3.4] - 2026-12-02
 ### Added
 - **Obsidian Callouts (Admonitions) Support (`callout.ts`, `calloutPreview.ts`, `render.ts`, `livePreview.ts`, `theme.ts`, `editor.css`):** Added support for Obsidian-style callouts (`note`, `info`, `todo`, `tip`, `success`, `question`, `warning`, `failure`, `danger`, `bug`, `example`, `quote`, and aliases) with custom titles, color-coded icons, and collapsible `+`/`-` folding across both View Mode and Live Preview.
