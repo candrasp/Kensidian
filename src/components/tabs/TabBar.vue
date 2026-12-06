@@ -109,7 +109,8 @@ function getTabTitle(path: string | null): string {
   return name.replace(/\.md$/, '')
 }
 
-const itemClass = 'rounded-sm px-2 py-1.5 hover:bg-hover cursor-pointer outline-none select-none flex items-center text-xs text-fg'
+const itemBaseClass = 'rounded-sm px-2 py-1.5 cursor-pointer outline-none select-none flex items-center text-xs'
+const itemClass = `${itemBaseClass} text-fg hover:bg-hover`
 </script>
 
 <template>
@@ -204,7 +205,7 @@ const itemClass = 'rounded-sm px-2 py-1.5 hover:bg-hover cursor-pointer outline-
                 {{ t.revealInFileManager }}
               </DropdownMenuItem>
               <DropdownMenuSeparator class="my-1 h-px bg-line" />
-              <DropdownMenuItem :class="[itemClass, 'text-danger']" @select="handleDelete">
+              <DropdownMenuItem :class="[itemBaseClass, 'text-danger hover:bg-danger/10']" @select="handleDelete">
                 {{ t.delete }}
               </DropdownMenuItem>
             </DropdownMenuContent>

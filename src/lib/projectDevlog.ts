@@ -149,6 +149,31 @@ export function buildDevlogAgentPrompt(branch: string): string {
     : buildDevlogPromptId(date, time, activeBranch)
 }
 
+export function buildDevlogContextPrompt(file: DevlogFile): string {
+  const sessions = file.sessions.slice(0, 3)
+  const entries = sessions.map((s) => {
+    const branchPart = s.branch ? ` (Branch: \`${s.branch}\`)` : ''
+    const lines = [`### ${file.name} (${s.time})${branchPart}`]
+    if (s.completed) lines.push(`- **Completed:** ${s.completed.replace(/\n/g, '; ')}`)
+    if (s.next) lines.push(`- **Next steps:** ${s.next.replace(/\n/g, '; ')}`)
+    return lines.join('\n')
+  }).join('\n\n')
+
+  if (currentLocale.value === 'en') {
+    return [
+      `Here is the context from my recent coding session(s) in \`${file.path}\`. Please review what was completed and help continue with the next steps:`,
+      ``,
+      entries,
+    ].join('\n')
+  }
+
+  return [
+    `Berikut konteks dari sesi koding terakhir saya di \`${file.path}\`. Tolong pahami apa yang sudah selesai dan bantu lanjutkan langkah berikutnya:`,
+    ``,
+    entries,
+  ].join('\n')
+}
+
 export function parseDevlogContent(content: string): DevlogSession[] {
   const sessions: DevlogSession[] = []
   let current: DevlogSession | null = null

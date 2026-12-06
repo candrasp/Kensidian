@@ -75,10 +75,10 @@ Unduh installer terbaru sesuai sistem operasi Anda dari **[GitHub Releases](http
 - **Autosave Otomatis**: Perubahan disimpan otomatis secara aman setelah Anda berhenti mengetik, tanpa perlu menekan `Ctrl+S`.
 - **Navigasi Cerdas**: Membuka catatan lama otomatis masuk ke Mode View agar siap dibaca; membuat catatan baru langsung masuk ke Mode Edit.
 
-### 2. Tabel Interaktif, Callouts, Blok Kode SVG & Matematika
+### 2. Tabel Interaktif, Callouts, Diagram SVG/Mermaid & Matematika
 - **Callouts Bergaya Obsidian**: Mendukung blok `> [!TYPE]` (`note`, `info`, `todo`, `tip`, `warning`, `danger`, `bug`, `quote`, dll.) lengkap dengan judul kustom, lipatan `+`/`-` (*collapsible*), dan dropdown pemilih tipe di Format Toolbar.
 - **Tabel In-Place**: Edit sel tabel langsung di editor tanpa terbongkar menjadi teks mentah, lengkap dengan navigasi `Tab`/`Enter`, tambah/hapus baris dan kolom, tombol **Show Markdown**, serta hapus tabel satu klik.
-- **Blok Kode & Pratinjau SVG**: Dilengkapi *syntax highlighting*, tombol salin kode, serta pratinjau visual langsung untuk blok kode **SVG**.
+- **Blok Kode, Pratinjau SVG & Diagram Mermaid**: Dilengkapi *syntax highlighting*, tombol salin kode, pratinjau visual langsung untuk **SVG**, serta diagram **Mermaid** (`flowchart`, `sequenceDiagram`, `erDiagram`, `gantt`, `mindmap`, `timeline`, `pie`) dengan kontrol zoom (`−`, `100%`, `+`).
 - **Rumus Matematika**: Mendukung penulisan notasi matematika dengan **KaTeX**.
 
 ### 3. Sistem Checkbox & Task List Multi-Kategori
@@ -94,10 +94,11 @@ Checkbox dapat diklik langsung di **Mode View** maupun **Mode Edit**, dengan duk
 - Tombol **Salin** di bilah atas (`Ctrl+Shift+C`) menyalin seluruh isi dokumen Markdown mentah ke clipboard dalam satu klik.
 - Praktis untuk alur kerja bersama AI Agent tanpa perlu menyeleksi teks secara manual (`Ctrl+A` lalu `Ctrl+C`).
 
-### 6. Daftar Isi Otomatis (Outline), Media & Alat Tulis Cepat
+### 6. Daftar Isi Otomatis (Outline), Memo Cepat, Media & Alat Tulis
 - **Outline Sidebar Kanan (`Ctrl+Alt+\`)**: Ekstraksi heading `H1`–`H6` secara real-time dengan highlight heading aktif, *smooth scroll*, serta filter pencarian heading.
+- **Memo / Catatan Cepat Multi-Kartu (`Ctrl+Shift+M`)**: Tab `Memo` khusus di sidebar kiri untuk catatan cepat per vault dengan fitur semat ke atas (*pin*), modal baca penuh untuk catatan panjang, menu klik kanan native, dan konfirmasi hapus dua langkah.
 - **Manajemen Gambar Terintegrasi**: Tempel screenshot langsung dari clipboard (`Ctrl+V`) atau seret gambar ke editor (tersimpan rapi di `.kensidian/assets/`), lengkap dengan kontrol ukuran visual (preset 25%, 50%, 100%, ±50px, atau drag *grip handle*).
-- **Toolbar Format & Pencarian Cepat**: Format toolbar lengkap, context menu bergaya Obsidian, panel pencarian editor (`Ctrl+F`) minimalis, serta **Quick Switcher** (`Ctrl+O`) berbasis pencarian fuzzy.
+- **Toolbar Format, Pemilih Tautan & Pencarian Cepat**: Format toolbar lengkap dengan **Pemilih Tautan Catatan** (`[Judul](path.md)` dengan resolusi path relatif), context menu bergaya Obsidian, panel pencarian editor (`Ctrl+F`) minimalis, serta **Quick Switcher** (`Ctrl+O`) berbasis pencarian fuzzy.
 
 ---
 
@@ -114,7 +115,7 @@ Checkbox dapat diklik langsung di **Mode View** maupun **Mode Edit**, dengan duk
 ### 9. Tema, Skema Warna, Tipografi & Bahasa
 - **Mode Tampilan**: Gelap (*Dark*), Terang (*Light*), dan Mengikuti Sistem.
 - **6 Skema Warna**: *Nord*, *One Dark*, *Tokyo Night*, *Minimal*, *Catppuccin*, dan *Sepia*.
-- **Tipografi & Bahasa**: Pengaturan font teks, font kode, ukuran huruf, lebar baris baca, serta antarmuka multi-bahasa (**Indonesia** & **Inggris**).
+- **Tipografi & Bahasa**: Font lokal bawaan (*Inter*, *JetBrains Mono*, *Atkinson Hyperlegible Next*, *Literata*, *Lora*), ukuran huruf, lebar baris baca, serta antarmuka multi-bahasa (**Indonesia** & **Inggris**).
 
 ---
 
@@ -123,6 +124,8 @@ Checkbox dapat diklik langsung di **Mode View** maupun **Mode Edit**, dengan duk
 Kensidian dapat membuka **Folder Proyek Koding** secara langsung melalui layar awal atau pemilih vault dengan deteksi otomatis lintas ekosistem.
 
 ### 10. Dashboard Proyek Terintegrasi
+- **Strip Memo Tersemat**: Menampilkan hingga 3 **Catatan Cepat** yang di-pin langsung di bagian atas Dashboard lengkap dengan edit di tempat, salin, lepas sematan, dan modal baca penuh.
+- **Deteksi Aturan AI Agent & Setup Proyek**: Mendeteksi keberadaan file aturan AI Agent (`GEMINI.md`, `CLAUDE.md`, `AGENTS.md`, `.cursorrules`, `.github/copilot-instructions.md`) dan menyediakan tombol **Salin Prompt Setup** untuk diskusi perencanaan bertahap pada proyek baru.
 - **Status Git & Tautan Remote**: Memantau branch aktif, commit terakhir, jumlah dan daftar perubahan yang belum dicommit (bisa langsung diklik untuk dibuka), serta tombol tautan langsung ke repositori remote (GitHub/GitLab).
 - **Progres Target & Checklist**: Membaca checklist dari `ROADMAP.md`, `ROADMAP-BARU.md`, `TODO-PROJEK.md`, `TODO.md`, dan `BUG.md` lengkap dengan progress bar dan filter tugas selesai.
 - **Versi & Rilis Terakhir**: Menampilkan ringkasan rilis terbaru langsung dari `CHANGELOG.md`.
@@ -133,16 +136,16 @@ Kensidian dapat membuka **Folder Proyek Koding** secara langsung melalui layar a
   <img src="screenshot/project-mode.webp" alt="Dashboard Mode Proyek Kensidian" />
 </p>
 
-### 11. Catatan Sesi Koding (*Devlog*) & Prompt AI Agent
+### 11. Catatan Sesi Koding (*Devlog*) & Konteks AI Agent
 - Catat progres sesi koding (*Where I Left Off*) ke berkas Markdown di folder `devlog/` dengan pemilih tanggal riwayat sesi.
-- Dilengkapi tombol salin prompt AI Agent siap pakai agar asisten AI dapat menuliskan ringkasan sesi koding secara otomatis sesuai format dashboard.
+- Dilengkapi tombol **Salin Konteks Agent** untuk meneruskan ringkasan sesi dan langkah berikutnya ke asisten AI, serta tombol salin prompt AI Agent agar asisten AI dapat menuliskan sesi koding secara otomatis sesuai format dashboard.
 
 <p align="center">
   <img src="screenshot/catat-sesi-coding.webp" alt="Modal Catat Sesi Koding dan Prompt AI Agent" />
 </p>
 
 ### 12. Panduan Dokumen, Perintah CLI & Deteksi Tech Stack
-- **Panduan & Template Dokumen Proyek**: Lihat fungsi dokumen standar proyek (`DESIGN.md`, `CONTRACT.md`, `FRONTEND.md`, `BACKEND.md`, `ROADMAP.md`, `CHANGELOG.md`, dll.), buat file template 1-klik, atau salin prompt AI Agent.
+- **Panduan & Template Dokumen Proyek**: Lihat fungsi dokumen standar proyek (`DESIGN.md`, `CONTRACT.md`, `DB_SCHEMA.md`, `API_SPEC.md`, `FRONTEND.md`, `BACKEND.md`, `ROADMAP.md`, `CHANGELOG.md`, dll.), buat file template 1-klik, atau salin prompt AI Agent.
 - **Popover Perintah CLI**: Lihat dan salin perintah `dev`, `build`, `test`, dan lainnya lintas ekosistem (JS/TS, Tauri, Rust, Laravel, Go, Python, Flutter, Makefile) dalam satu klik.
 - **Deteksi Tech Stack & Dependensi**: Mengenali stack teknologi, package manager (`Bun`, `pnpm`, `Yarn`, `npm`), status `Monorepo`, serta daftar dependensi proyek secara otomatis.
 

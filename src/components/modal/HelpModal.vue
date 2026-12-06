@@ -21,7 +21,7 @@ import {
   APP_THREADS_URL,
   APP_THREADS_HANDLE,
 } from '@/lib/constants'
-import { useUpdater } from '@/composables/useUpdater'
+import { useUpdater, IS_STORE_BUILD } from '@/composables/useUpdater'
 import { useToastStore } from '@/stores/toast'
 
 defineEmits<{
@@ -55,6 +55,7 @@ const shortcuts = computed(() => [
   { key: `${modKey} + T`, desc: t.shortcutNewTab },
   { key: `${modKey} + W`, desc: t.shortcutCloseTab },
   { key: `${modKey} + B`, desc: t.shortcutToggleSidebar },
+  { key: `${modKey} + Shift + M`, desc: t.stickyNoteTitle },
   { key: `${modKey} + ${altKey} + \\`, desc: t.shortcutToggleOutline },
   { key: `${modKey} + E`, desc: t.shortcutToggleMode },
   { key: `${modKey} + Shift + C`, desc: t.shortcutCopyNote },
@@ -202,7 +203,7 @@ function formatDate(dateStr: string): string {
             <div class="flex flex-col items-center gap-1.5 pt-1 text-xs">
               <div class="flex items-center gap-2">
                 <button
-                  v-if="!availableVersion"
+                  v-if="!IS_STORE_BUILD && !availableVersion"
                   type="button"
                   class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-line bg-panel-alt hover:bg-hover text-fg transition-colors cursor-pointer outline-none disabled:opacity-50 disabled:cursor-not-allowed"
                   :disabled="isChecking"
@@ -213,7 +214,7 @@ function formatDate(dateStr: string): string {
                 </button>
 
                 <button
-                  v-else
+                  v-else-if="!IS_STORE_BUILD && availableVersion"
                   type="button"
                   class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-accent bg-accent/10 hover:bg-accent/20 text-accent transition-colors cursor-pointer outline-none disabled:opacity-50 disabled:cursor-not-allowed"
                   :disabled="isDownloading"

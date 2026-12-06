@@ -81,6 +81,10 @@ function handleGlobalKeydown(e: KeyboardEvent) {
     if (editorView.value) openSearchPanel(editorView.value)
   }
   else if (mod && e.shiftKey && key === 't') { e.preventDefault(); uiStore.toggleFormatToolbar() }
+  else if (mod && e.shiftKey && key === 'm') {
+    e.preventDefault()
+    if (vaultStore.current) uiStore.toggleStickyTab()
+  }
   else if (mod && e.shiftKey && key === 'c') {
     e.preventDefault()
     if (tabsStore.activeContent) {

@@ -90,8 +90,8 @@ async function copyPrompt() {
 </script>
 
 <template>
-  <div class="rounded-sm border border-line/70 bg-panel p-4 flex flex-col gap-3.5 h-full">
-    <div class="flex items-center justify-between border-b border-line/60 pb-2.5 shrink-0">
+  <div class="rounded-sm border border-line/70 bg-panel px-3 pb-3 pt-2.5 flex flex-col gap-3.5 h-full">
+    <div class="flex items-center justify-between border-b border-line/60 pb-2.5 min-h-9 shrink-0">
       <div class="flex items-center gap-2">
         <Tag class="h-3.5 w-3.5 text-fg-muted" :stroke-width="1.75" />
         <span class="text-xs font-semibold text-fg">{{ t.changelogCardTitle }}</span>
@@ -111,11 +111,11 @@ async function copyPrompt() {
     <div v-if="!parsedRelease" class="flex flex-col gap-2.5 py-1">
       <span class="text-xs text-fg-muted italic">{{ t.changelogEmpty }}</span>
       <div class="flex items-center gap-2">
-        <button v-if="!filePath" type="button" class="flex items-center gap-1 rounded-sm border border-line bg-panel-alt px-2.5 py-1 text-[11px] font-medium text-fg hover:bg-hover cursor-pointer" @click="createChangelog">
-          <FilePlus2 class="h-3 w-3" :stroke-width="1.75" />
+        <button v-if="!filePath" type="button" class="inline-flex items-center gap-1.5 rounded-sm bg-accent-soft px-2.5 py-1 text-[11px] font-medium text-accent hover:bg-accent hover:text-accent-fg transition-colors cursor-pointer" @click="createChangelog">
+          <FilePlus2 class="h-3 w-3 shrink-0" :stroke-width="1.75" />
           <span>{{ t.createChangelogBtn }}</span>
         </button>
-        <button type="button" class="flex items-center gap-1 rounded-sm border border-line bg-panel-alt px-2.5 py-1 text-[11px] text-fg-muted hover:bg-hover hover:text-fg cursor-pointer" @click="copyPrompt">
+        <button type="button" class="inline-flex items-center gap-1.5 rounded-sm border border-line bg-panel-alt px-2.5 py-1 text-[11px] font-medium text-fg-muted hover:bg-hover hover:text-fg transition-colors cursor-pointer" @click="copyPrompt">
           <Check v-if="copiedPrompt" class="h-3 w-3 text-success" :stroke-width="2" />
           <Copy v-else class="h-3 w-3" :stroke-width="1.75" />
           <span>{{ copiedPrompt ? t.copiedExclaim : t.copyAgentPrompt }}</span>

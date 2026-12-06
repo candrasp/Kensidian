@@ -4,6 +4,7 @@ import { relaunch } from '@tauri-apps/plugin-process'
 
 const GITHUB_REPO = 'candrasp/kensidian'
 const DEFAULT_NOTES = 'Tidak ada catatan rilis untuk versi ini.'
+export const IS_STORE_BUILD = import.meta.env.VITE_STORE_BUILD === 'true'
 
 // Shared state across components
 const isChecking = ref(false)
@@ -33,6 +34,7 @@ async function fetchNotesFromGitHub(version: string): Promise<string | null> {
 
 export function useUpdater() {
   async function checkForUpdate() {
+    if (IS_STORE_BUILD) return null
     isChecking.value = true
     availableVersion.value = null
     releaseDate.value = null
@@ -58,6 +60,7 @@ export function useUpdater() {
   }
 
   async function downloadAndInstall() {
+    if (IS_STORE_BUILD) return
     isDownloading.value = true
     downloadProgress.value = 0
 

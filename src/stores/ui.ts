@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
 export type SidebarTab = 'files' | 'search' | 'bookmarks'
+export type LeftPanelTab = 'files' | 'sticky'
 export type RightSidebarTab = 'backlinks' | 'outline'
 
 const DEFAULT_LEFT_WIDTH = 220
@@ -11,6 +12,7 @@ export const useUiStore = defineStore('ui', () => {
   const leftSidebarVisible = ref(true)
   const leftSidebarWidth = ref(DEFAULT_LEFT_WIDTH)
   const activeSidebarTab = ref<SidebarTab>('files')
+  const leftPanelTab = ref<LeftPanelTab>('files')
 
   const rightSidebarVisible = ref(false)
   const rightSidebarWidth = ref(DEFAULT_RIGHT_WIDTH)
@@ -59,10 +61,20 @@ export const useUiStore = defineStore('ui', () => {
     focusMode.value = !focusMode.value
   }
 
+  function toggleStickyTab() {
+    if (!leftSidebarVisible.value) {
+      leftSidebarVisible.value = true
+      leftPanelTab.value = 'sticky'
+      return
+    }
+    leftPanelTab.value = leftPanelTab.value === 'sticky' ? 'files' : 'sticky'
+  }
+
   return {
     leftSidebarVisible,
     leftSidebarWidth,
     activeSidebarTab,
+    leftPanelTab,
     rightSidebarVisible,
     rightSidebarWidth,
     activeRightSidebarTab,
@@ -78,5 +90,6 @@ export const useUiStore = defineStore('ui', () => {
     setSidebarTab,
     toggleFocusMode,
     toggleFormatToolbar,
+    toggleStickyTab,
   }
 })

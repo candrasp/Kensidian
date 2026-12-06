@@ -37,14 +37,14 @@ async function handleNewFolder() {
 </script>
 
 <template>
-  <div class="flex h-9 items-center justify-end px-2.5 border-b border-line bg-panel shrink-0 select-none">
+  <div class="flex h-7 items-center justify-end px-2 border-b border-line bg-panel shrink-0 select-none">
     <div class="flex items-center gap-0.5">
-      <IconButton :icon="SquarePen" :label="t.newNote" @click="handleNewNote" />
-      <IconButton :icon="FolderPlus" :label="t.newFolder" @click="handleNewFolder" />
+      <IconButton size="xs" :icon="SquarePen" :label="t.newNote" @click="handleNewNote" />
+      <IconButton size="xs" :icon="FolderPlus" :label="t.newFolder" @click="handleNewFolder" />
 
       <DropdownMenuRoot>
         <DropdownMenuTrigger as-child>
-          <IconButton :icon="ArrowUpDown" :label="t.sort" />
+          <IconButton size="xs" :icon="ArrowUpDown" :label="t.sort" />
         </DropdownMenuTrigger>
         <DropdownMenuPortal>
           <DropdownMenuContent
@@ -70,6 +70,7 @@ async function handleNewFolder() {
       </DropdownMenuRoot>
 
       <IconButton
+        size="xs"
         :icon="ChevronsDownUp"
         :label="t.collapseAll"
         @click="vaultStore.collapseAll"

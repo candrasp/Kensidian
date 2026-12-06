@@ -18,7 +18,10 @@ export const baseTheme = EditorView.theme({
     WebkitFontSmoothing: 'antialiased',
   },
   '.cm-content': {
+    width: '100%',
+    minWidth: '0',
     maxWidth: 'var(--file-line-width, 900px)',
+    boxSizing: 'border-box',
     margin: '0 auto',
     padding: '24px 32px 48px',
     caretColor: 'var(--accent)',
@@ -32,6 +35,35 @@ export const baseTheme = EditorView.theme({
   },
   '.cm-activeLine': {
     backgroundColor: 'transparent',
+  },
+  '.cm-tooltip.cm-tooltip-autocomplete': {
+    backgroundColor: 'var(--bg-panel-alt)',
+    border: '1px solid var(--line)',
+    borderRadius: 'var(--radius-sm, 4px)',
+    boxShadow: 'var(--shadow-menu)',
+    fontFamily: 'var(--font-ui)',
+    fontSize: '12px',
+    overflow: 'hidden',
+  },
+  '.cm-tooltip-autocomplete > ul': {
+    maxHeight: '220px',
+  },
+  '.cm-tooltip-autocomplete > ul > li': {
+    padding: '5px 10px',
+    color: 'var(--fg)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '12px',
+  },
+  '.cm-tooltip-autocomplete > ul > li[aria-selected]': {
+    backgroundColor: 'var(--bg-selected)',
+    color: 'var(--fg)',
+  },
+  '.cm-completionDetail': {
+    color: 'var(--fg-faint)',
+    fontSize: '11px',
+    fontStyle: 'normal',
   },
   /* Panel Container default CodeMirror reset */
   '.cm-panels': {
@@ -332,6 +364,8 @@ export const baseTheme = EditorView.theme({
   '.cm-lp-list-item.cm-lp-ol.cm-lp-list-4': { paddingLeft: '6.5em' },
   '.cm-lp-quote': {
     borderLeft: '3px solid var(--accent)',
+    marginLeft: '6px',
+    marginRight: '2px',
     paddingLeft: '12px',
     backgroundColor: 'var(--bg-code)',
     color: 'var(--fg-muted)',
@@ -340,6 +374,8 @@ export const baseTheme = EditorView.theme({
     display: 'flex',
     alignItems: 'center',
     gap: '8px',
+    marginLeft: '6px',
+    marginRight: '2px',
     padding: '8px 14px 6px',
     backgroundColor: 'rgba(var(--callout-color, 68, 138, 255), 0.1)',
     borderLeft: '3px solid rgb(var(--callout-color, 68, 138, 255))',
@@ -367,6 +403,8 @@ export const baseTheme = EditorView.theme({
     userSelect: 'none',
   },
   '.cm-lp-callout': {
+    marginLeft: '6px',
+    marginRight: '2px',
     backgroundColor: 'rgba(var(--callout-color, 68, 138, 255), 0.1)',
     borderLeft: '3px solid rgb(var(--callout-color, 68, 138, 255))',
     borderRight: '1px solid rgba(var(--callout-color, 68, 138, 255), 0.25)',
@@ -389,6 +427,8 @@ export const baseTheme = EditorView.theme({
     display: 'flex',
     alignItems: 'center',
     height: '12px',
+    marginLeft: '6px',
+    marginRight: '2px',
     cursor: 'pointer',
   },
   '.cm-lp-hr-line': {
@@ -407,6 +447,8 @@ export const baseTheme = EditorView.theme({
     cursor: 'pointer',
   },
   '.cm-lp-codeblock': {
+    marginLeft: '6px',
+    marginRight: '2px',
     backgroundColor: 'var(--bg-code)',
     borderLeft: '2px solid var(--line)',
     borderRight: '1px solid var(--line)',
@@ -428,6 +470,8 @@ export const baseTheme = EditorView.theme({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: '8px',
+    marginLeft: '6px',
+    marginRight: '2px',
     padding: '6px 12px',
     backgroundColor: 'var(--bg-code)',
     borderLeft: '2px solid var(--line)',
@@ -462,6 +506,8 @@ export const baseTheme = EditorView.theme({
   },
   '.cm-lp-codefoot': {
     height: '10px',
+    marginLeft: '6px',
+    marginRight: '2px',
     boxSizing: 'border-box',
     backgroundColor: 'var(--bg-code)',
     borderLeft: '2px solid var(--line)',
@@ -501,10 +547,12 @@ export const baseTheme = EditorView.theme({
     borderLeft: '2px solid var(--line)',
     borderRadius: '0',
     backgroundColor: 'var(--bg-panel-alt)',
-    margin: '8px 0',
+    margin: '8px 2px 8px 6px',
   },
   '.cm-lp-table': {
-    margin: '6px 0',
+    margin: '6px 2px 6px 6px',
+    overflowX: 'auto',
+    maxWidth: '100%',
   },
   '.cm-lp-table table': {
     marginBottom: '0',

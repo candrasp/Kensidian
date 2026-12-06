@@ -55,7 +55,7 @@ const headings = computed<HeadingItem[]>(() => {
   if (!props.content) return result
 
   let inCodeBlock = false
-  const lines = props.content.split('\n')
+  const lines = props.content.split(/\r?\n/)
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]

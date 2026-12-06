@@ -18,6 +18,9 @@ lerna-debug.log*
 dist/
 dist-ssr/
 *.local
+*.tsbuildinfo
+vite.config.js
+vite.config.d.ts
 
 # Tauri & Rust Build Output
 src-tauri/target/
@@ -70,15 +73,31 @@ BUG.md
 DECISIONS.md
 KONSEP-BARU.md
 TODO-PROJEK.md
+TODO.md
 DOKUMEN-UJI.md
 APLIKASI-ANDROID.md
 Suport-mac-linux.md
+BUILD Microsoft Store.md
 devlog/
 GEMINI.md
 CLAUDE.md
+
+# Microsoft Store / MSIX (berisi Identity, Publisher ID, binary, dan paket rilis)
+src-tauri/msix/
+*.msix
+*.msixbundle
+*.appx
 
 # tokenade — per-project cache / scaffold flag / dedup refs
 .tokenade/
 
 # tokenade — legacy per-project embedding model cache (now global)
 .fastembed_cache/
+report-msix-kensidian.xml
+
+# Sisa template & ikon target mobile
+public/tauri.svg
+public/vite.svg
+src/assets/vue.svg
+src-tauri/icons/android/
+src-tauri/icons/ios/

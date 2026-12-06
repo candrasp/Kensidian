@@ -64,19 +64,20 @@ async function handleConfirmRemove() {
 
     <footer class="flex h-(--footer-h) items-center justify-between gap-1 border-t border-line px-2">
       <DropdownMenuRoot v-model:open="menuOpen">
-        <DropdownMenuTrigger as-child>
-          <button
-            type="button"
-            :title="vaultStore.current?.name"
-            class="flex flex-1 min-w-0 items-center gap-1.5 rounded-sm px-1.5 py-1 text-xs text-fg-muted hover:bg-hover hover:text-fg transition-colors duration-100 cursor-pointer outline-none"
-          >
-            <FolderGit2 v-if="vaultStore.current?.isProject" class="h-4 w-4 shrink-0 text-accent" :stroke-width="1.75" />
-            <Folder v-else class="h-4 w-4 shrink-0" :stroke-width="1.75" />
-            <span v-if="vaultStore.current" class="truncate text-fg font-medium">{{ vaultStore.current.name }}</span>
-            <span v-if="vaultStore.current?.isProject" class="shrink-0 text-[9px] px-1 py-0.2 rounded-xs bg-accent-soft text-accent font-medium">{{ t.projectBadge }}</span>
-            <ChevronsUpDown class="h-3 w-3 shrink-0 opacity-60 ml-auto" :stroke-width="1.75" />
-          </button>
-        </DropdownMenuTrigger>
+        <Tooltip :content="vaultStore.current?.name" :disabled="menuOpen" side="top" align="start" class="flex-1 min-w-0">
+          <DropdownMenuTrigger as-child>
+            <button
+              type="button"
+              class="flex w-full min-w-0 items-center gap-1.5 rounded-sm px-1.5 py-1 text-xs text-fg-muted hover:bg-hover hover:text-fg transition-colors duration-100 cursor-pointer outline-none"
+            >
+              <FolderGit2 v-if="vaultStore.current?.isProject" class="h-4 w-4 shrink-0 text-accent" :stroke-width="1.75" />
+              <Folder v-else class="h-4 w-4 shrink-0" :stroke-width="1.75" />
+              <span v-if="vaultStore.current" class="truncate text-fg font-medium">{{ vaultStore.current.name }}</span>
+              <span v-if="vaultStore.current?.isProject" class="shrink-0 text-[9px] px-1 py-0.2 rounded-xs bg-accent-soft text-accent font-medium">{{ t.projectBadge }}</span>
+              <ChevronsUpDown class="h-3 w-3 shrink-0 opacity-60 ml-auto" :stroke-width="1.75" />
+            </button>
+          </DropdownMenuTrigger>
+        </Tooltip>
 
         <DropdownMenuPortal>
           <DropdownMenuContent side="top" align="start" :side-offset="6" class="z-110 min-w-52 rounded-sm border border-line bg-panel-alt p-1 shadow-menu">

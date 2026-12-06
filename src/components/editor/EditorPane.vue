@@ -2,9 +2,9 @@
 import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
 import { EditorView, keymap, highlightActiveLine, scrollPastEnd } from '@codemirror/view'
 import { EditorState, Compartment, Annotation, Transaction, type Extension } from '@codemirror/state'
-import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
+import { defaultKeymap, history, historyKeymap, indentMore, indentLess } from '@codemirror/commands'
 import { markdown } from '@codemirror/lang-markdown'
-import { ensureSyntaxTree, forceParsing } from '@codemirror/language'
+import { ensureSyntaxTree, forceParsing, indentUnit } from '@codemirror/language'
 import { resolveCodeLanguage } from '@/lib/editor/codeLanguages'
 import { GFM } from '@lezer/markdown'
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
@@ -24,6 +24,7 @@ import { imagePreviewExtension } from '@/lib/editor/imageWidget'
 import { clipboardPasteExtension } from '@/lib/editor/clipboard'
 import { checkboxExtension } from '@/lib/editor/checkboxWidget'
 import { livePreview } from '@/lib/editor/livePreview'
+import { wikilinkComplete } from '@/lib/editor/wikilinkComplete'
 import type { NoteMode } from '@/lib/ipc/types'
 
 const props = withDefaults(defineProps<{
@@ -296,7 +297,14 @@ function makeExtensions(): Extension[] {
           })
           return true
         }
-        return false
+        if (v.state.selection.main.empty) {
+          v.dispatch({
+            ...v.state.replaceSelection('  '),
+            scrollIntoView: true,
+          })
+          return true
+        }
+        return indentMore(v)
       },
       shift: (v) => {
         const line = v.state.doc.lineAt(v.state.selection.main.head)
@@ -313,7 +321,7 @@ function makeExtensions(): Extension[] {
           })
           return true
         }
-        return false
+        return indentLess(v)
       },
     },
   ])
@@ -336,10 +344,12 @@ function makeExtensions(): Extension[] {
     EditorView.lineWrapping,
     scrollPastEnd(),
     closeBrackets(),
+    wikilinkComplete(),
     search({
       top: true,
       createPanel: (v) => new CustomSearchPanel(v),
     }),
+    indentUnit.of('  '),
     customKeymap,
     keymap.of([...searchKeymap, ...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap]),
     modeCompartment.of(modeExtensions(props.mode)),

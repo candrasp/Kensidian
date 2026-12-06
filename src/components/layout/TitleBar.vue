@@ -87,7 +87,6 @@ onUnmounted(() => {
       <IconButton v-if="tabsStore.activePath && tabsStore.activePath !== PROJECT_DASHBOARD_PATH" :icon="ArrowLeft" :label="`${t.back} (${fmt(altKey, '←')})`" :disabled="!tabsStore.canGoBack" @click="tabsStore.back" />
       <IconButton v-if="tabsStore.activePath && tabsStore.activePath !== PROJECT_DASHBOARD_PATH" :icon="ArrowRight" :label="`${t.forward} (${fmt(altKey, '→')})`" :disabled="!tabsStore.canGoForward" @click="tabsStore.forward" />
       <IconButton v-if="tabsStore.activePath && tabsStore.activePath !== PROJECT_DASHBOARD_PATH" :icon="RotateCw" :label="t.refreshNote" @click="tabsStore.reloadCurrentNote()" />
-      <IconButton :icon="HelpCircle" :label="t.helpAndAbout" @click="uiStore.modal = 'help'" />
     </div>
 
     <div data-tauri-drag-region class="flex-1 truncate text-center text-xs font-medium text-fg px-2 cursor-default flex items-center justify-center gap-1.5">
@@ -97,6 +96,8 @@ onUnmounted(() => {
     </div>
 
     <div class="flex items-center h-full">
+      <IconButton :icon="HelpCircle" :label="t.helpAndAbout" @click="uiStore.modal = 'help'" />
+      <div class="w-px h-3.5 bg-line mx-1" />
       <button type="button" :aria-label="t.minimize" class="flex h-full w-[46px] items-center justify-center hover:bg-hover hover:text-fg transition-colors duration-100" @click="handleMinimize">
         <Minus class="h-3.5 w-3.5" :stroke-width="1.75" />
       </button>

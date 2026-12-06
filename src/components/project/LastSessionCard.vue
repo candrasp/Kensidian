@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { Clock, ExternalLink, ChevronDown, Check, Calendar, Plus } from 'lucide-vue-next'
+import { Clock, ExternalLink, ChevronDown, Check, Calendar, Plus, Sparkles } from 'lucide-vue-next'
 import {
   DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal,
   DropdownMenuContent, DropdownMenuItem,
 } from 'reka-ui'
 import { useTabsStore } from '@/stores/tabs'
-import type { DevlogFile } from '@/lib/projectDevlog'
+import { useToastStore } from '@/stores/toast'
+import { buildDevlogContextPrompt, type DevlogFile } from '@/lib/projectDevlog'
 import { t } from '@/lib/i18n/id'
 import Tooltip from '@/components/ui/Tooltip.vue'
 import DevlogSection from './DevlogSection.vue'
@@ -22,7 +23,9 @@ const emit = defineEmits<{
 }>()
 
 const tabsStore = useTabsStore()
+const toastStore = useToastStore()
 const dropdownOpen = ref(false)
+const contextCopied = ref(false)
 
 const currentFile = computed(() => {
   return props.files.find((f) => f.path === props.selectedPath) || props.files[0] || null
@@ -38,16 +41,28 @@ function openDevlog() {
     tabsStore.openPath(currentFile.value.path, { mode: 'view' })
   }
 }
+
+async function copySessionContext() {
+  if (!currentFile.value || currentFile.value.sessions.length === 0) return
+  try {
+    await navigator.clipboard.writeText(buildDevlogContextPrompt(currentFile.value))
+    contextCopied.value = true
+    toastStore.success(t.sessionContextCopied)
+    setTimeout(() => { contextCopied.value = false }, 1800)
+  } catch {
+    toastStore.error(t.copyPromptFailed)
+  }
+}
 </script>
 
 <template>
-  <div class="rounded-sm border border-line/70 bg-panel p-4 flex flex-col gap-3 h-full">
-    <div class="flex items-center justify-between border-b border-line/60 pb-2.5 shrink-0">
-      <div class="flex items-center gap-2">
-        <Clock class="h-3.5 w-3.5 text-fg-muted" :stroke-width="1.75" />
-        <span class="text-xs font-semibold text-fg">{{ t.devlogCardTitle }}</span>
+  <div class="rounded-sm border border-line/70 bg-panel px-3 pb-3 pt-2.5 flex flex-col gap-3 h-full">
+    <div class="flex items-center justify-between gap-2 border-b border-line/60 pb-2.5 min-h-9 shrink-0">
+      <div class="flex items-center gap-2 min-w-0">
+        <Clock class="h-3.5 w-3.5 text-fg-muted shrink-0" :stroke-width="1.75" />
+        <span class="text-xs font-semibold text-fg truncate">{{ t.devlogCardTitle }}</span>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1.5 shrink-0">
         <DropdownMenuRoot v-if="files.length > 1" v-model:open="dropdownOpen">
           <DropdownMenuTrigger as-child>
             <button type="button" class="flex items-center gap-1.5 rounded-sm border border-line bg-panel-alt px-2 py-1 text-[11px] font-medium text-fg hover:bg-hover transition-colors cursor-pointer outline-none">
@@ -72,10 +87,11 @@ function openDevlog() {
         <Tooltip :content="t.recordDevlogBtn" side="bottom">
           <button
             type="button"
-            class="flex h-6 w-6 items-center justify-center rounded-sm bg-accent-soft text-accent hover:bg-accent hover:text-accent-fg transition-colors cursor-pointer"
+            class="inline-flex items-center gap-1 rounded-sm bg-accent-soft px-2 py-1 text-[11px] font-medium text-accent hover:bg-accent hover:text-accent-fg transition-colors cursor-pointer shrink-0"
             @click="emit('recordNext')"
           >
-            <Plus class="h-3.5 w-3.5" :stroke-width="2" />
+            <Plus class="h-3 w-3 shrink-0" :stroke-width="2" />
+            <span>{{ t.devlogLogShort }}</span>
           </button>
         </Tooltip>
       </div>
@@ -85,10 +101,10 @@ function openDevlog() {
       <span class="text-xs text-fg-muted italic">{{ t.devlogEmpty }}</span>
       <button
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-sm bg-accent-soft px-2.5 py-1.5 text-xs font-medium text-accent hover:bg-accent hover:text-accent-fg transition-colors cursor-pointer"
+        class="inline-flex items-center gap-1.5 rounded-sm bg-accent-soft px-2.5 py-1 text-[11px] font-medium text-accent hover:bg-accent hover:text-accent-fg transition-colors cursor-pointer"
         @click="emit('recordNext')"
       >
-        <Plus class="h-3.5 w-3.5 shrink-0" :stroke-width="2" />
+        <Plus class="h-3 w-3 shrink-0" :stroke-width="2" />
         <span>{{ t.recordDevlogBtn }}</span>
       </button>
     </div>
@@ -109,10 +125,19 @@ function openDevlog() {
         </div>
       </div>
 
-      <div class="pt-1">
+      <div class="flex items-center justify-between gap-2 pt-2 mt-auto border-t border-line/50">
         <button type="button" class="inline-flex items-center gap-1 text-[11px] font-medium text-accent hover:underline cursor-pointer" @click="openDevlog">
           <span>{{ t.viewDevlog }}</span>
           <ExternalLink class="h-3 w-3" :stroke-width="1.75" />
+        </button>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1 rounded-sm border border-line bg-panel-alt px-2 py-1 text-[11px] font-medium text-fg hover:bg-hover transition-colors cursor-pointer"
+          @click="copySessionContext"
+        >
+          <Check v-if="contextCopied" class="h-3 w-3 text-success" :stroke-width="2" />
+          <Sparkles v-else class="h-3 w-3 text-accent" :stroke-width="1.75" />
+          <span>{{ contextCopied ? t.copiedLabel : t.copySessionContext }}</span>
         </button>
       </div>
     </div>

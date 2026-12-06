@@ -64,8 +64,8 @@ function insertChangedFiles() {
   const files = props.gitStatus?.uncommittedFiles || []
   if (files.length === 0) return
   const preview = files.slice(0, 5).join(', ')
-  const suffix = files.length > 5 ? ` (+${files.length - 5} lainnya)` : ''
-  appendToCompleted(`Ubah: ${preview}${suffix}`)
+  const suffix = files.length > 5 ? ` (${t.moreItemsCount(files.length - 5)})` : ''
+  appendToCompleted(`${t.devlogChangedPrefix(preview)}${suffix}`)
 }
 
 async function handleSaveDevlog() {

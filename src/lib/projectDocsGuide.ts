@@ -176,6 +176,38 @@ export const PROJECT_DOC_SPECS: ProjectDocSpec[] = [
     },
   },
   {
+    filename: 'DB_SCHEMA.md',
+    category: 'design',
+    summary: {
+      id: 'Skema database lengkap: diagram relasi (ERD Mermaid), daftar tabel, tipe kolom, PK/FK, dan indeks.',
+      en: 'Database schema documentation: Mermaid ERD diagram, tables, column types, PK/FK, and indexes.',
+    },
+    template: {
+      id: '# Skema Database\n\n## Diagram Relasi (ERD)\n```mermaid\nerDiagram\n    USERS ||--o{ ITEMS : memiliki\n    USERS {\n        int id PK\n        string email UK\n    }\n    ITEMS {\n        int id PK\n        int user_id FK\n        string nama\n    }\n```\n\n## Detail Tabel\n### `users`\n| Kolom | Tipe | Constraint | Keterangan |\n|---|---|---|---|\n| `id` | `INT` | `PK` | ID unik pengguna |\n| `email` | `VARCHAR` | `UNIQUE, NOT NULL` | Email login |\n',
+      en: '# Database Schema\n\n## Entity Relationship Diagram\n```mermaid\nerDiagram\n    USERS ||--o{ ITEMS : owns\n    USERS {\n        int id PK\n        string email UK\n    }\n    ITEMS {\n        int id PK\n        int user_id FK\n        string name\n    }\n```\n\n## Table Details\n### `users`\n| Column | Type | Constraints | Notes |\n|---|---|---|---|\n| `id` | `INT` | `PK` | Unique user ID |\n| `email` | `VARCHAR` | `UNIQUE, NOT NULL` | Login email |\n',
+    },
+    promptHint: {
+      id: 'skema database aktual dari file migrasi, DDL SQL, schema ORM, atau definisi model/entitas apa pun yang digunakan di codebase (mis. SQL, ORM/model, atau file skema), lengkapi dengan diagram `mermaid` `erDiagram` dan tabel Markdown detail kolom (PK, FK, tipe, constraint, indeks) untuk setiap tabel/koleksi',
+      en: 'actual database schema from migrations, SQL DDL, ORM schemas, or entity/model definitions in any language/framework used in the codebase, including a `mermaid` `erDiagram` and Markdown column tables (PK, FK, types, constraints, indexes) for each table or collection',
+    },
+  },
+  {
+    filename: 'API_SPEC.md',
+    category: 'design',
+    summary: {
+      id: 'Spesifikasi endpoint API / IPC: method, path, autentikasi, parameter request, dan format response.',
+      en: 'API / IPC endpoint specification: methods, paths, auth, request payloads, and response schemas.',
+    },
+    template: {
+      id: '# Spesifikasi API\n\n## Ringkasan Endpoint\n| Method | Endpoint | Auth | Deskripsi |\n|---|---|---|---|\n| `GET` | `/api/health` | Tidak | Cek status layanan |\n\n## Detail Endpoint\n### `GET /api/health`\n- **Response `200`:** `{ "ok": true }`\n',
+      en: '# API Specification\n\n## Endpoint Overview\n| Method | Endpoint | Auth | Description |\n|---|---|---|---|\n| `GET` | `/api/health` | No | Health check |\n\n## Endpoint Details\n### `GET /api/health`\n- **Response `200`:** `{ "ok": true }`\n',
+    },
+    promptHint: {
+      id: 'daftar endpoint/kontrak API (REST, GraphQL, gRPC, WebSocket, atau RPC/IPC) dari file router, controller, handler, proto, atau OpenAPI di codebase beserta method/operasi, path, autentikasi, request payload, dan contoh response-nya dalam bentuk tabel dan blok kode',
+      en: 'API endpoints or contracts (REST, GraphQL, gRPC, WebSocket, or RPC/IPC) extracted from routers, controllers, handlers, proto, or OpenAPI specs in the codebase with methods/operations, paths, auth requirements, request payloads, and example responses',
+    },
+  },
+  {
     filename: 'ARCHITECTURE.md',
     category: 'tech',
     summary: {

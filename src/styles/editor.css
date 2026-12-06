@@ -328,21 +328,38 @@
   border-collapse: collapse;
   width: 100%;
   margin: 0 0 16px;
-  font-size: 14px;
-  overflow: hidden;
+  font-size: calc(var(--font-size-text, 16px) * 0.9);
+  line-height: 1.55;
 }
 
-.view-content th {
-  background-color: var(--bg-panel);
-  border: 1px solid var(--line);
-  padding: 8px 12px;
-  font-weight: 600;
-  text-align: left;
-}
-
+.view-content th,
 .view-content td {
   border: 1px solid var(--line);
   padding: 8px 12px;
+  vertical-align: top;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
+.view-content th code,
+.view-content td code,
+.view-content th a,
+.view-content td a {
+  overflow-wrap: anywhere;
+}
+
+.view-content th {
+  background-color: var(--bg-code);
+  border-bottom: 2px solid var(--line-strong);
+  font-weight: 700;
+  text-align: left;
+  color: var(--fg);
+}
+
+.view-content th:not(.cm-lp-table-action-col),
+.view-content td:not(.cm-lp-table-action-col) {
+  min-width: 140px;
 }
 
 .view-content hr {
@@ -660,7 +677,7 @@
 
 /* Pane pratinjau */
 .view-content .preview-pane {
-  padding: 12px;
+  padding: 0;
 }
 
 .view-content .preview-inner {
@@ -668,15 +685,86 @@
   align-items: center;
   justify-content: center;
   min-height: 80px;
-  border-radius: var(--radius-sm);
+  max-height: 520px;
   background: var(--bg-app);
+  border-top: 1px solid var(--line);
   padding: 16px;
   overflow: auto;
+}
+
+.view-content .code-zoom-btn,
+.view-content .code-zoom-pct {
+  height: 22px;
+  padding: 0 6px;
+  border: none;
+  background: transparent;
+  color: var(--fg-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  line-height: 1;
+}
+
+.view-content .code-zoom-btn:hover,
+.view-content .code-zoom-pct:hover {
+  color: var(--fg);
+  background: var(--bg-hover);
 }
 
 .view-content .preview-inner svg {
   max-width: 100%;
   height: auto;
+}
+
+.view-content .preview-inner--mermaid {
+  display: block;
+}
+
+.view-content .preview-inner--mermaid svg {
+  display: block;
+  margin: 0 auto;
+  max-width: none;
+  height: auto;
+}
+
+.view-content .preview-inner--mermaid svg * {
+  filter: none !important;
+  box-shadow: none !important;
+}
+
+.view-content .preview-inner--mermaid svg .relationshipLabelBox,
+.view-content .preview-inner--mermaid svg .edgeLabel .labelBkg {
+  fill: var(--bg-app) !important;
+  background-color: var(--bg-app) !important;
+  opacity: 1 !important;
+}
+
+.view-content .preview-inner--mermaid svg .titleText,
+.view-content .preview-inner--mermaid svg .sectionTitle,
+.view-content .preview-inner--mermaid svg .pieTitleText,
+.view-content .preview-inner--mermaid svg .legend text,
+.view-content .preview-inner--mermaid svg .commit-label {
+  fill: var(--fg) !important;
+}
+
+.view-content .preview-inner--mermaid svg .grid .tick text {
+  fill: var(--fg-muted) !important;
+}
+
+.view-content .preview-inner--mermaid svg .taskText,
+.view-content .preview-inner--mermaid svg [class*="doneText"],
+.view-content .preview-inner--mermaid svg [class*="activeText"],
+.view-content .preview-inner--mermaid svg [class*="critText"],
+.view-content .preview-inner--mermaid svg .branch-label text,
+.view-content .preview-inner--mermaid svg text.slice {
+  fill: var(--bg-app) !important;
+  font-weight: 600;
+}
+
+.view-content .preview-inner--mermaid svg [class*="taskTextOutside"] {
+  fill: var(--fg) !important;
+  font-weight: 400;
 }
 
 /* Checkerboard untuk cek SVG transparan */
@@ -701,6 +789,10 @@
   margin: 8px 0;
   overflow-x: auto;
   background: transparent;
+}
+
+.cm-lp-math-block {
+  margin: 8px 2px 8px 6px;
 }
 
 .cm-lp-math,

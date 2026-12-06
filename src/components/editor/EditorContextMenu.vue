@@ -10,6 +10,7 @@ import {
   ContextMenuSeparator,
 } from 'reka-ui'
 import { t } from '@/lib/i18n'
+import { readClipboardText } from '@/lib/clipboard'
 import { useTabsStore } from '@/stores/tabs'
 import {
   toggleInlineMark,
@@ -62,7 +63,8 @@ async function handleCut() {
 async function handlePaste() {
   if (props.mode !== 'edit' || !props.view) return
   try {
-    const text = await navigator.clipboard.readText()
+    const text = await readClipboardText()
+    if (!text) return
     const main = props.view.state.selection.main
     props.view.dispatch({
       changes: { from: main.from, to: main.to, insert: text },

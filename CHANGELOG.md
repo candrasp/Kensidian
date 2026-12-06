@@ -2,6 +2,31 @@
 
 All notable changes to the Kensidian application will be documented in this file.
 
+## [1.3.6] - 2026-12-05
+### Added
+- **Sidebar Multi-Card Memo / Quick Note (`LeftSidebar.vue`, `SidebarStickyNote.vue`, `useStickyNote.ts`, `IconButton.vue`, `FileToolbar.vue`):** Added a two-tab switcher (`Files` | `Memo`) in the left sidebar across both General and Project modes with `Tooltip` labels, a real-time accent dot indicator when notes contain text, per-vault `localStorage` multi-card persistence, pin-to-top sorting, copy-to-clipboard, and two-step delete confirmation for non-empty cards.
+- **Project Dashboard Pinned Memo Strip (`ProjectPinnedMemoStrip.vue`, `ProjectDashboard.vue`):** Added a synced strip above the Project Dashboard 2×2 grid displaying up to 3 pinned memo cards with matching card styling, inline editing, copy, and unpin actions.
+- **Mermaid Diagram Live Preview & Zoom (`mermaid.ts`, `blockPreview.ts`, `editor.css`):** Added lazy-loaded `mermaid` rendering (`erDiagram`, `flowchart`, `sequenceDiagram`, `gantt`, `gitGraph`, `mindmap`, `timeline`, `pie`) with `securityLevel: 'strict'`, `DOMPurify` sanitization, automatic View Mode preview, Edit Mode `Kode | Pratinjau` toggle, zoom controls (`−`, `100%`, `+`), and flat theme-synced styling.
+- **Database Schema & API Spec Project Templates (`projectDocsGuide.ts`):** Added stack-agnostic `DB_SCHEMA.md` (with Mermaid `erDiagram` and column table templates) and `API_SPEC.md` entries to Project Document Guides.
+- **Coding Sessions Agent Context Handoff (`LastSessionCard.vue`, `projectDevlog.ts`, `id.ts`, `en.ts`):** Added a **Copy Agent Context** button in the Coding Sessions card footer to copy recent session summaries and next steps as a ready-to-paste AI Agent prompt.
+- **Additional Local Fonts (`fonts.css`, `SettingsTypographyTab.vue`, `id.ts`, `en.ts`):** Bundled and registered `Atkinson Hyperlegible Next`, `Literata` (optical-size variable), and `Lora` in Settings → Typography for improved reading comfort in View Mode.
+- **Note Link Picker & Relative Path Resolution (`NoteLinkDropdown.vue`, `FormatToolbar.vue`, `noteLinks.ts`, `livePreview.ts`, `id.ts`, `en.ts`):** Added a dedicated Note Link picker button in the Format Toolbar to search and insert `[Title](path.md)` links, resolved relative (`./`, `../`) and subfolder note targets, and opened clicked note links in a new tab when not already open.
+- **Safe `<br>` Line Breaks in Markdown (`render.ts`):** Converted `<br>` / `<br/>` tags in plain Markdown text into safe `hardbreak` tokens without enabling raw HTML (`html: false`).
+- **Microsoft Store Build Guard & Privacy Policy (`useUpdater.ts`, `HelpModal.vue`, `PRIVACY.md`):** Added `VITE_STORE_BUILD=true` (`IS_STORE_BUILD`) to disable internal GitHub auto-update checks and UI buttons for Store distributions, and added `PRIVACY.md`.
+
+### Changed
+- **JSON-Based i18n Dictionaries & Community Fallback (`i18n/index.ts`, `i18n/types.ts`, `en.json`, `id.json`):** Migrated localization files to pure JSON (`locales/*.json`) auto-loaded via `import.meta.glob` with `{param}` template interpolation, safe `Intl.NumberFormat` fallback, automatic fallback to English for missing or empty keys, and compile-time `id.json` key parity checking (`AssertIdComplete`).
+- **Title Bar Help Button & Coding Sessions Header (`TitleBar.vue`, `LastSessionCard.vue`, `id.ts`, `en.ts`):** Moved the Help (`?`) button to the right side of the Title Bar next to window controls, and updated the Coding Sessions `+` button to a labeled `+ Catatan` / `+ Log` button.
+- **Format Toolbar Callout & Task Controls (`FormatToolbar.vue`):** Separated Callout into its own full-sized toolbar button (`MessageSquarePlus`) and unified Task/Checklist options into a single dropdown button (`SquareCheck` + chevron).
+
+### Fixed
+- **Devlog Changed Files Localization (`DevlogModal.vue`, `id.ts`, `en.ts`):** Localized the inserted changed-files prefix (`Changed:` / `Ubah:`) and overflow count (`+N more` / `+N lainnya`) using `i18n` instead of hardcoded Indonesian text.
+- **Markdown Table Layout, Contrast & Global Font Scaling (`editor.css`, `theme.ts`):** Prevented mid-word breaks inside table cells (`white-space: normal`, `word-break: normal`, `overflow-wrap: normal` with `overflow-wrap: anywhere` scoped to `code`/`a`), added `min-width: 140px` for data columns and horizontal scrolling on `.cm-lp-table`, improved `th` header contrast (`--bg-code` + `2px` bottom border), and tied table `font-size` to `--font-size-text`.
+- **Live Preview Block Alignment & Responsive Width (`theme.ts`, `editor.css`):** Aligned left/right edges of blockquotes, callouts, code blocks, SVG preview blocks, tables, horizontal rules, and math blocks with `.cm-line` padding (`6px` left, `2px` right), and constrained `.cm-content` (`width: 100%; min-width: 0; box-sizing: border-box`) so text wraps responsively when resizing sidebars even with wide tables.
+- **Editor Tab Indentation & Context-Aware Code Block Insertion (`EditorPane.vue`, `commands.ts`):** Enabled 2-space `Tab` / `Shift+Tab` indentation across plain text and selections (`indentUnit.of('  ')`, `indentMore`, `indentLess`), and preserved list indentation in `insertCodeBlock` while capping non-list indentation at 3 spaces so fenced code blocks stay valid.
+- **Tooltip Trigger Conflicts, Viewport Clamping & Vault Picker Tooltip (`Tooltip.vue`, `SidebarFooter.vue`, `NoteLinkDropdown.vue`, `FormatToolbar.vue`):** Replaced `reka-ui` `TooltipTrigger as-child` with a `Teleport`-based hover tooltip that does not block `DropdownMenuTrigger`, added automatic viewport edge clamping and side flipping, and applied it to the sidebar vault switcher.
+- **Tab Bar Delete Action Color (`TabBar.vue`):** Separated `text-fg` from the base menu item class so the `Delete` option properly renders with `text-danger`.
+
 ## [1.3.5] - 2026-12-03
 ### Changed
 - **External HTTPS Images in CSP (`tauri.conf.json`):** Added `https:` to the `img-src` Content Security Policy directive so external HTTPS images (such as README badges) render in installed production builds.

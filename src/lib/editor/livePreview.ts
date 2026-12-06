@@ -10,6 +10,8 @@ import { StateEffect, type EditorState, type Extension, type Range } from '@code
 import { syntaxTree, ensureSyntaxTree } from '@codemirror/language'
 import type { SyntaxNode } from '@lezer/common'
 import { useTabsStore } from '@/stores/tabs'
+import { ipc } from '@/lib/ipc'
+import { resolveNoteTarget } from './noteLinks'
 import { isImageFile } from '@/lib/markdown/image'
 import { blockPreview } from './blockPreview'
 import { calloutPreview, matchCalloutBlockquote } from './calloutPreview'
@@ -504,7 +506,7 @@ function createPlugin(opts: { revealOnCursor: boolean }) {
   )
 }
 
-export function openTarget(raw: string) {
+export async function openTarget(raw: string) {
   if (/^https?:\/\//.test(raw)) {
     import('@tauri-apps/plugin-opener')
       .then(({ openUrl }) => openUrl(raw))
@@ -517,7 +519,20 @@ export function openTarget(raw: string) {
   } catch {
     /* biarkan apa adanya */
   }
-  useTabsStore().openPath(href.endsWith('.md') ? href : `${href}.md`)
+  const tabsStore = useTabsStore()
+  let resolved = href.endsWith('.md') ? href : `${href}.md`
+  try {
+    const notes = await ipc.vaultListNotes()
+    resolved = resolveNoteTarget(href, tabsStore.activePath, notes)
+  } catch {
+    /* fallback ke path langsung bila gagal membaca daftar catatan */
+  }
+  const existing = tabsStore.tabs.find((t) => t.path === resolved)
+  if (existing) {
+    tabsStore.activate(existing.id)
+  } else {
+    tabsStore.openPath(resolved, { newTab: true })
+  }
 }
 
 function clickHandlers(viewMode: boolean) {

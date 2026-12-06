@@ -75,10 +75,10 @@ Download the latest installer for your operating system from **[GitHub Releases]
 - **Auto-Save**: Changes are saved automatically after you stop typing. No need to press `Ctrl+S`.
 - **Smart Navigation**: Opening existing notes goes straight to View Mode; creating new notes opens Edit Mode.
 
-### 2. Interactive Tables, Callouts, SVG Code Blocks & Math
+### 2. Interactive Tables, Callouts, SVG/Mermaid Diagrams & Math
 - **Obsidian-Style Callouts**: Supports `> [!TYPE]` admonitions (`note`, `info`, `todo`, `tip`, `warning`, `danger`, `bug`, `quote`, etc.) with custom titles, collapsible `+`/`-` folding, and a selector dropdown in the Format Toolbar.
 - **In-Place Tables**: Edit table cells directly in the editor without reverting to raw Markdown, with `Tab`/`Enter` navigation, add/remove rows and columns, **Show Markdown** button, and one-click delete.
-- **Code Blocks & SVG Preview**: Syntax highlighting, copy button, and live visual preview for **SVG** code blocks.
+- **Code Blocks, SVG & Mermaid Preview**: Syntax highlighting, copy button, live visual preview for **SVG**, and **Mermaid** diagrams (`flowchart`, `sequenceDiagram`, `erDiagram`, `gantt`, `mindmap`, `timeline`, `pie`) with zoom controls (`−`, `100%`, `+`).
 - **Math Notation**: Supports mathematical notation rendering with **KaTeX**.
 
 ### 3. Multi-Category Checkbox & Task List
@@ -94,10 +94,11 @@ Checkboxes are clickable directly in **View** and **Edit** Mode, with expressive
 - The **Copy** button in the top bar (`Ctrl+Shift+C`) copies the entire raw Markdown document to clipboard in one click.
 - Perfect for AI Agent workflows — no need to manually select all text (`Ctrl+A` then `Ctrl+C`).
 
-### 6. Auto Outline, Media & Writing Tools
+### 6. Auto Outline, Quick Memo, Media & Writing Tools
 - **Right Sidebar Outline (`Ctrl+Alt+\`)**: Real-time `H1`–`H6` heading extraction with active heading highlight, smooth scroll, and a built-in case-insensitive heading filter.
+- **Multi-Card Memo / Quick Note (`Ctrl+Shift+M`)**: Dedicated `Memo` tab in the left sidebar for per-vault quick notes with pin-to-top sorting, full-reading modal for long notes, native right-click context menu, and two-step delete confirmation.
 - **Integrated Image Management**: Paste screenshots from clipboard (`Ctrl+V`) or drag images into the editor (saved to `.kensidian/assets/`), with size controls (25%, 50%, 100% presets, ±50px, or drag *grip handle*).
-- **Format Toolbar & Quick Search**: Full format toolbar, Obsidian-style context menu, minimal editor search panel (`Ctrl+F`), and fuzzy **Quick Switcher** (`Ctrl+O`).
+- **Format Toolbar, Note Link Picker & Quick Search**: Full format toolbar with a **Note Link Picker** (`[Title](path.md)` with relative path resolution), Obsidian-style context menu, minimal editor search panel (`Ctrl+F`), and fuzzy **Quick Switcher** (`Ctrl+O`).
 
 ---
 
@@ -114,7 +115,7 @@ Checkboxes are clickable directly in **View** and **Edit** Mode, with expressive
 ### 9. Themes, Color Schemes, Typography & Language
 - **Display Mode**: Dark, Light, and Follow System.
 - **6 Color Schemes**: *Nord*, *One Dark*, *Tokyo Night*, *Minimal*, *Catppuccin*, and *Sepia*.
-- **Typography & Language**: Font settings for text, code, font size, readable line width, and multi-language UI (**Indonesian** & **English**).
+- **Typography & Language**: Bundled local fonts (*Inter*, *JetBrains Mono*, *Atkinson Hyperlegible Next*, *Literata*, *Lora*), font size, readable line width, and multi-language UI (**Indonesian** & **English**).
 
 ---
 
@@ -123,6 +124,8 @@ Checkboxes are clickable directly in **View** and **Edit** Mode, with expressive
 Kensidian can open a **Coding Project Folder** directly from the welcome screen or vault picker with automatic cross-ecosystem detection.
 
 ### 10. Integrated Project Dashboard
+- **Pinned Memo Strip**: Displays up to 3 pinned **Quick Notes** directly at the top of the Dashboard with inline editing, copy, unpin, and a full-reading modal.
+- **AI Agent Bootstrap Detection**: Detects whether the project has AI Agent rule files (`GEMINI.md`, `CLAUDE.md`, `AGENTS.md`, `.cursorrules`, `.github/copilot-instructions.md`) and offers a **Copy Setup Prompt** for step-by-step project planning on new folders.
 - **Git Status & Remote Link**: Monitors active branch, last commit, number and list of uncommitted changes (clickable to open), plus a direct link button to the remote repository (GitHub/GitLab).
 - **Target Progress & Checklist**: Reads checklists from `ROADMAP.md`, `TODO.md`, `BUG.md`, etc. with progress bar and completed task filter.
 - **Latest Version & Release**: Shows the latest release summary directly from `CHANGELOG.md`.
@@ -133,16 +136,16 @@ Kensidian can open a **Coding Project Folder** directly from the welcome screen 
   <img src="screenshot/project-mode.webp" alt="Kensidian Project Mode Dashboard" />
 </p>
 
-### 11. Coding Session Log (*Devlog*) & AI Agent Prompt
+### 11. Coding Session Log (*Devlog*) & AI Agent Context Handoff
 - Log coding progress (*Where I Left Off*) to Markdown files in a `devlog/` folder with a date history picker.
-- Includes a one-click copy button for a ready-made AI Agent prompt so your AI assistant can automatically write the session log in the correct dashboard format.
+- Includes a one-click **Copy Agent Context** button to hand off session summaries and next steps to your AI assistant, plus a ready-made AI Agent prompt for logging sessions automatically.
 
 <p align="center">
   <img src="screenshot/catat-sesi-coding.webp" alt="Coding Session Log Modal and AI Agent Prompt" />
 </p>
 
 ### 12. Document Guide, CLI Commands & Tech Stack Detection
-- **Project Document Guide & Templates**: View the purpose of standard project documents (`DESIGN.md`, `CONTRACT.md`, `FRONTEND.md`, `BACKEND.md`, `ROADMAP.md`, `CHANGELOG.md`, etc.), generate file templates in one click, or copy an AI Agent prompt.
+- **Project Document Guide & Templates**: View the purpose of standard project documents (`DESIGN.md`, `CONTRACT.md`, `DB_SCHEMA.md`, `API_SPEC.md`, `FRONTEND.md`, `BACKEND.md`, `ROADMAP.md`, `CHANGELOG.md`, etc.), generate file templates in one click, or copy an AI Agent prompt.
 - **CLI Command Popover**: View and copy `dev`, `build`, `test`, and other commands across ecosystems (JS/TS, Tauri, Rust, Laravel, Go, Python, Flutter, Makefile) in one click.
 - **Tech Stack & Dependency Detection**: Automatically detects stack, package manager (`Bun`, `pnpm`, `Yarn`, `npm`), `Monorepo` status, and project dependencies.
 

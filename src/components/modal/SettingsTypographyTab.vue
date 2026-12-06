@@ -20,6 +20,9 @@ const fontOptions = computed(() => [
   { value: '"Inter Variable", Inter, sans-serif', label: t.fontInter },
   { value: '"Plus Jakarta Sans", sans-serif', label: t.fontJakarta },
   { value: '"Source Sans 3", sans-serif', label: t.fontSourceSans },
+  { value: '"Atkinson Hyperlegible Next", sans-serif', label: t.fontAtkinson },
+  { value: 'Literata, Georgia, serif', label: t.fontLiterata },
+  { value: 'Lora, Georgia, serif', label: t.fontLora },
   { value: 'Merriweather, Georgia, serif', label: t.fontSerif },
   { value: '"JetBrains Mono", monospace', label: t.fontMono },
 ])

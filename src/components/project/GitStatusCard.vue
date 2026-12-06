@@ -79,8 +79,8 @@ async function openRemoteRepo() {
 </script>
 
 <template>
-  <div class="rounded-sm border border-line/70 bg-panel p-4 flex flex-col gap-3.5 h-full">
-    <div class="flex items-center justify-between border-b border-line/60 pb-2.5 shrink-0">
+  <div class="rounded-sm border border-line/70 bg-panel px-3 pb-3 pt-2.5 flex flex-col gap-3.5 h-full">
+    <div class="flex items-center justify-between border-b border-line/60 pb-2.5 min-h-9 shrink-0">
       <div class="flex items-center gap-2">
         <GitBranch class="h-3.5 w-3.5 text-fg-muted" :stroke-width="1.75" />
         <span class="text-xs font-semibold text-fg">{{ t.gitStatusTitle }}</span>
@@ -112,11 +112,11 @@ async function openRemoteRepo() {
       <span class="text-xs text-fg-muted italic">{{ t.gitNotInitialized }}</span>
       <button
         type="button"
-        class="flex items-center gap-1.5 rounded-sm border border-line bg-panel-alt px-2.5 py-1 text-[11px] font-medium text-fg hover:bg-hover transition-colors cursor-pointer disabled:opacity-50"
+        class="inline-flex items-center gap-1.5 rounded-sm bg-accent-soft px-2.5 py-1 text-[11px] font-medium text-accent hover:bg-accent hover:text-accent-fg transition-colors cursor-pointer disabled:opacity-50"
         :disabled="initializing || loading"
         @click="emit('init-git')"
       >
-        <GitBranch class="h-3 w-3 text-accent" :stroke-width="1.75" />
+        <GitBranch class="h-3 w-3 shrink-0" :stroke-width="1.75" />
         <span>{{ t.gitInitBtn }}</span>
       </button>
     </div>

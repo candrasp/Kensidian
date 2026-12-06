@@ -9,6 +9,7 @@ import {
 import { syntaxTree, ensureSyntaxTree } from '@codemirror/language'
 import type { SyntaxNode } from '@lezer/common'
 import { renderMarkdown, detectLanguage, resolveHljsLanguage } from '@/lib/markdown/render'
+import { renderMermaidSvg } from '@/lib/markdown/mermaid'
 import { useToastStore } from '@/stores/toast'
 import { useVaultStore } from '@/stores/vault'
 import { useTabsStore } from '@/stores/tabs'
@@ -20,7 +21,7 @@ import { parseMarkdownTable, attachTableEditor } from './tableEditor'
 
 type Opts = { revealOnCursor: boolean }
 
-const PREVIEW_LANGS = new Set(['svg'])
+const PREVIEW_LANGS = new Set(['svg', 'mermaid'])
 
 // ---- State: blok mana yang sedang dalam mode pratinjau (kunci = posisi awal blok) ----
 const togglePreview = StateEffect.define<number>()
@@ -160,17 +161,49 @@ const SVG_CHECKER_ICON = `<svg xmlns="http://www.w3.org/2000/svg" width="14" hei
 const SVG_COPY_ICON = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>`
 const SVG_CHECKED_ICON = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`
 
-// ---- Pratinjau SVG (menggantikan seluruh blok saat mode pratinjau) ----
-class SvgPreviewWidget extends WidgetType {
+function attachZoomControls(actions: HTMLElement, inner: HTMLElement) {
+  let scale = 1
+  let baseWidth = 0
+  const minus = el('button', 'code-zoom-btn', '−')
+  const pct = el('button', 'code-zoom-pct', '100%')
+  const plus = el('button', 'code-zoom-btn', '+')
+  minus.type = pct.type = plus.type = 'button'
+  minus.title = 'Perkecil'
+  pct.title = 'Reset ukuran (100%)'
+  plus.title = 'Perbesar'
+
+  const apply = (next: number) => {
+    const svg = inner.querySelector('svg') as SVGSVGElement | null
+    if (!svg) return
+    if (!baseWidth) {
+      baseWidth = svg.viewBox?.baseVal?.width || svg.getBoundingClientRect().width || 600
+    }
+    scale = Math.min(2.5, Math.max(0.3, Math.round(next * 10) / 10))
+    svg.style.width = `${Math.round(baseWidth * scale)}px`
+    svg.style.maxWidth = 'none'
+    svg.style.height = 'auto'
+    pct.textContent = `${Math.round(scale * 100)}%`
+  }
+
+  for (const b of [minus, pct, plus]) b.addEventListener('mousedown', (e) => e.preventDefault())
+  minus.addEventListener('click', (e) => { e.preventDefault(); apply(scale - 0.2) })
+  pct.addEventListener('click', (e) => { e.preventDefault(); apply(1) })
+  plus.addEventListener('click', (e) => { e.preventDefault(); apply(scale + 0.2) })
+  actions.append(minus, pct, plus)
+}
+
+// ---- Pratinjau SVG / Mermaid (menggantikan seluruh blok saat mode pratinjau) ----
+class DiagramPreviewWidget extends WidgetType {
   constructor(
     readonly pos: number,
+    readonly lang: string,
     readonly code: string,
     readonly depth = 0,
   ) {
     super()
   }
-  eq(o: SvgPreviewWidget) {
-    return o.pos === this.pos && o.code === this.code && o.depth === this.depth
+  eq(o: DiagramPreviewWidget) {
+    return o.pos === this.pos && o.lang === this.lang && o.code === this.code && o.depth === this.depth
   }
   get estimatedHeight() {
     return heightCache.get(this.code) ?? 240
@@ -179,7 +212,7 @@ class SvgPreviewWidget extends WidgetType {
     const indentCls = this.depth > 0 ? ` cm-lp-indent-${this.depth}` : ''
     const block = el('div', `code-block code-block--previewable cm-lp-svgblock view-content${indentCls}`)
     const head = el('div', 'code-header')
-    head.append(el('span', 'code-lang', 'svg'), makeToggle(view, this.pos, 'preview'))
+    head.append(el('span', 'code-lang', this.lang), makeToggle(view, this.pos, 'preview'))
 
     const actions = el('div', 'code-actions')
     const checker = el('button', 'code-checker-btn')
@@ -204,15 +237,40 @@ class SvgPreviewWidget extends WidgetType {
         copy.classList.remove('copied')
       }, 1500)
     })
-    actions.append(checker, copy)
-    head.append(actions)
-
     const pane = el('div', 'preview-pane')
     const inner = el('div', 'preview-inner')
-    inner.innerHTML = DOMPurify.sanitize(this.code, {
-      USE_PROFILES: { svg: true, svgFilters: true },
-    })
     pane.append(inner)
+
+    if (this.lang === 'mermaid') {
+      attachZoomControls(actions, inner)
+      actions.append(copy)
+    } else {
+      actions.append(checker, copy)
+    }
+    head.append(actions)
+
+    if (this.lang === 'svg') {
+      inner.innerHTML = DOMPurify.sanitize(this.code, {
+        USE_PROFILES: { svg: true, svgFilters: true },
+      })
+    } else {
+      inner.classList.add('preview-inner--mermaid')
+      const loading = el('span', 'text-xs text-fg-muted', 'Memuat diagram...')
+      inner.append(loading)
+      renderMermaidSvg(this.code)
+        .then((svg) => {
+          if (!inner.isConnected) return
+          inner.innerHTML = svg
+          remember(this.code, block, view)
+        })
+        .catch((err) => {
+          if (!inner.isConnected) return
+          const msg = err instanceof Error ? err.message : 'Sintaks diagram tidak valid'
+          inner.innerHTML = ''
+          inner.append(el('pre', 'text-xs text-danger whitespace-pre-wrap', msg))
+          remember(this.code, block, view)
+        })
+    }
 
     checker.addEventListener('mousedown', (e) => e.preventDefault())
     checker.addEventListener('click', (e) => {
@@ -443,13 +501,16 @@ function build(state: EditorState, opts: Opts): DecorationSet {
             ? state.sliceDoc(state.doc.line(bodyFrom).from, state.doc.line(bodyTo).to)
             : ''
         const lang = detectLanguage(code, rawLang)
-        const previewable = closed && PREVIEW_LANGS.has(lang.toLowerCase())
+        const normLang = lang.toLowerCase()
+        const previewable = closed && PREVIEW_LANGS.has(normLang)
+        const defaultPreview = !opts.revealOnCursor && normLang === 'mermaid'
+        const showPreview = previewable && (defaultPreview !== opens.has(open.from))
 
         // Mode pratinjau: seluruh blok diganti satu widget
-        if (previewable && opens.has(open.from)) {
+        if (showPreview) {
           out.push(
             Decoration.replace({
-              widget: new SvgPreviewWidget(open.from, code, depth),
+              widget: new DiagramPreviewWidget(open.from, normLang, code, depth),
               block: true,
             }).range(open.from, endLine.to),
           )

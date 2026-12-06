@@ -1,5 +1,7 @@
 import type { EditorView } from '@codemirror/view'
 import { undo as cmUndo, redo as cmRedo } from '@codemirror/commands'
+import { syntaxTree } from '@codemirror/language'
+import type { SyntaxNode } from '@lezer/common'
 import { open } from '@tauri-apps/plugin-dialog'
 import { ipc } from '@/lib/ipc'
 
@@ -146,14 +148,49 @@ export function insertLink(view: EditorView) {
   view.focus()
 }
 
+function isInsideListContext(state: EditorView['state'], pos: number): boolean {
+  const tree = syntaxTree(state)
+  for (let n: SyntaxNode | null = tree.resolveInner(pos, 1); n; n = n.parent) {
+    if (n.name === 'ListItem') return true
+  }
+  const line = state.doc.lineAt(pos)
+  if (line.number > 1) {
+    const prevLine = state.doc.line(line.number - 1)
+    if (prevLine.text.trim().length > 0) {
+      for (let n: SyntaxNode | null = tree.resolveInner(prevLine.from, 1); n; n = n.parent) {
+        if (n.name === 'ListItem') return true
+      }
+    }
+  }
+  return false
+}
+
 export function insertCodeBlock(view: EditorView) {
   const { state } = view
   const range = state.selection.main
   const text = state.sliceDoc(range.from, range.to)
   const line = state.doc.lineAt(range.from)
+  const beforeCursor = line.text.slice(0, range.from - line.from)
+
+  if (range.empty && /^\s*$/.test(beforeCursor) && line.text.trim() === '') {
+    const spacesOnly = beforeCursor.replace(/\t/g, '  ')
+    const indent = isInsideListContext(state, range.from) ? spacesOnly : spacesOnly.slice(0, 3)
+    const insert = `${indent}\`\`\`\n${indent}\n${indent}\`\`\``
+    const cursorPos = line.from + indent.length + 4 + indent.length
+    view.dispatch({
+      changes: { from: line.from, to: line.to, insert },
+      selection: { anchor: cursorPos },
+      scrollIntoView: true,
+    })
+    view.focus()
+    return
+  }
+
+  const indentMatch = line.text.match(/^(\s*)/)
+  const indent = indentMatch ? indentMatch[1] : ''
   const atLineStart = range.from === line.from
-  const prefix = atLineStart ? '```\n' : '\n```\n'
-  const insert = `${prefix}${text}\n\`\`\`\n`
+  const prefix = atLineStart ? `${indent}\`\`\`\n${indent}` : `\n${indent}\`\`\`\n${indent}`
+  const insert = `${prefix}${text}\n${indent}\`\`\`\n`
   const cursorPos = range.empty
     ? range.from + prefix.length
     : range.from + prefix.length + text.length

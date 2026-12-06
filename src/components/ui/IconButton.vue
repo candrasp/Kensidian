@@ -8,7 +8,7 @@ withDefaults(
     label: string
     active?: boolean
     disabled?: boolean
-    size?: 's' | 'm'
+    size?: 'xs' | 's' | 'm'
     disableTooltip?: boolean
   }>(),
   {
@@ -33,7 +33,7 @@ defineEmits<{
       :class="[
         'flex items-center justify-center rounded-sm transition-colors duration-100',
         'focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-1',
-        size === 'm' ? 'h-8 w-8' : 'h-7 w-7',
+        size === 'm' ? 'h-8 w-8' : size === 'xs' ? 'h-6 w-6' : 'h-7 w-7',
         disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer',
         active
           ? 'bg-selected text-fg'
@@ -43,7 +43,7 @@ defineEmits<{
       ]"
       @click="$emit('click', $event)"
     >
-      <component :is="icon" class="h-4 w-4" :stroke-width="1.75" />
+      <component :is="icon" :class="size === 'xs' ? 'h-3.5 w-3.5' : 'h-4 w-4'" :stroke-width="1.75" />
     </button>
   </Tooltip>
 </template>

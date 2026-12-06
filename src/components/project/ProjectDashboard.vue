@@ -27,6 +27,9 @@ import ChangelogCard from './ChangelogCard.vue'
 import DevlogModal from './DevlogModal.vue'
 import ProjectDocsModal from './ProjectDocsModal.vue'
 import ProjectCliPopover from './ProjectCliPopover.vue'
+import ProjectPinnedMemoStrip from './ProjectPinnedMemoStrip.vue'
+import ProjectAgentBanner from './ProjectAgentBanner.vue'
+import { inspectProjectBootstrap } from '@/lib/projectAgentBootstrap'
 import Tooltip from '@/components/ui/Tooltip.vue'
 
 const vaultStore = useVaultStore()
@@ -49,6 +52,9 @@ const changelogContent = ref('')
 const changelogPath = ref<string | null>(null)
 const stackInfo = ref<ProjectStackInfo>({ stacks: [], packageManager: null, isMonorepo: false, dependencies: [] })
 const projectCommands = ref<ProjectCommand[]>([])
+const hasAgentRules = ref(true)
+const existingCoreDocs = ref<string[]>([])
+const agentBannerDismissed = ref(false)
 
 const projectTitle = computed(() => vaultStore.current?.name || t.projectDefaultTitle)
 
@@ -144,6 +150,12 @@ async function loadTechStack() {
   projectCommands.value = await detectProjectCommands(stackInfo.value.packageManager)
 }
 
+async function loadBootstrapStatus() {
+  const status = await inspectProjectBootstrap()
+  hasAgentRules.value = status.hasAgentRules
+  existingCoreDocs.value = status.existingDocs
+}
+
 let lastRefreshAt = 0
 
 async function refreshAll() {
@@ -154,6 +166,7 @@ async function refreshAll() {
     loadLastSession(),
     loadChangelog(),
     loadTechStack(),
+    loadBootstrapStatus(),
   ])
 }
 
@@ -259,9 +272,9 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="project-dashboard flex-1 h-full overflow-y-auto bg-app px-8 py-7 flex flex-col gap-6 select-none">
+  <div class="project-dashboard flex-1 h-full overflow-y-auto bg-app px-8 py-6 flex flex-col gap-5 select-none">
     <!-- Header Proyek -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-line/70 pb-5 w-full max-w-6xl mx-auto">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-line/70 pb-4 w-full max-w-6xl mx-auto">
       <div class="flex flex-col gap-1.5 min-w-0">
         <div class="flex items-baseline gap-2.5 flex-wrap">
           <h1 class="text-xl font-semibold text-fg tracking-tight">{{ projectTitle }}</h1>
@@ -396,6 +409,18 @@ onUnmounted(() => {
         </Tooltip>
       </div>
     </div>
+
+    <!-- Banner Setup AI Agent (muncul jika belum ada file aturan agent) -->
+    <ProjectAgentBanner
+      v-if="!hasAgentRules && !agentBannerDismissed"
+      :project-name="projectTitle"
+      :stacks="stackInfo.stacks"
+      :existing-docs="existingCoreDocs"
+      @dismiss="agentBannerDismissed = true"
+    />
+
+    <!-- Strip Memo Tersemat -->
+    <ProjectPinnedMemoStrip />
 
     <!-- Grid Kartu Dashboard -->
     <div class="grid grid-cols-1 md:grid-cols-2 md:auto-rows-[var(--dashboard-card-h,330px)] gap-5 w-full max-w-6xl mx-auto">

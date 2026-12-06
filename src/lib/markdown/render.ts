@@ -181,6 +181,34 @@ interface RenderEnv {
   dataDir?: string
 }
 
+// Konversi <br> / <br/> di teks biasa menjadi hardbreak (aman meski html: false, berguna di tabel)
+md.core.ruler.after('inline', 'safe-br', (state: StateCore) => {
+  const brRe = /(<br\s*\/?>)/gi
+  for (const blockToken of state.tokens) {
+    if (blockToken.type !== 'inline' || !blockToken.children) continue
+    const newChildren = []
+    for (const token of blockToken.children) {
+      if (token.type !== 'text' || !brRe.test(token.content)) {
+        brRe.lastIndex = 0
+        newChildren.push(token)
+        continue
+      }
+      brRe.lastIndex = 0
+      for (const part of token.content.split(brRe)) {
+        if (!part) continue
+        if (/^<br\s*\/?>$/i.test(part)) {
+          newChildren.push(new state.Token('hardbreak', 'br', 0))
+        } else {
+          const t = new state.Token('text', '', 0)
+          t.content = part
+          newChildren.push(t)
+        }
+      }
+    }
+    blockToken.children = newChildren
+  }
+})
+
 // Wikilink [[target|alias]] dan Embed ![[image.png|size]]
 md.core.ruler.after('inline', 'wikilinks', (state: StateCore) => {
   const env = (state.env ?? {}) as RenderEnv
