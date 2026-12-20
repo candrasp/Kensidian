@@ -42,7 +42,15 @@
 Download the latest installer for your operating system from **[GitHub Releases](https://github.com/candrasp/Kensidian/releases/latest)**:
 
 ### Windows
-- Download the `.exe` (NSIS) or `.msi` installer and run it to install.
+<a href="https://apps.microsoft.com/detail/9pb30fc530j5">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://get.microsoft.com/images/en-us%20light.svg" />
+    <img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get it from Microsoft" width="200" />
+  </picture>
+</a>
+
+- **Microsoft Store *(recommended)*:** Automatic updates managed by the Store.
+- **Standalone Installer:** Download the `.exe` (NSIS) or `.msi` installer from **[GitHub Releases](https://github.com/candrasp/Kensidian/releases/latest)** and run it to install.
 
 ### macOS (Apple Silicon & Intel)
 1. Download the `.dmg` file, open it, and drag **Kensidian.app** into your **Applications** folder.

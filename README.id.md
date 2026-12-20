@@ -42,7 +42,15 @@
 Unduh installer terbaru sesuai sistem operasi Anda dari **[GitHub Releases](https://github.com/candrasp/Kensidian/releases/latest)**:
 
 ### Windows
-- Unduh berkas installer `.exe` (NSIS) atau `.msi`, lalu jalankan seperti biasa.
+<a href="https://apps.microsoft.com/detail/9pb30fc530j5">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://get.microsoft.com/images/en-us%20light.svg" />
+    <img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get it from Microsoft" width="200" />
+  </picture>
+</a>
+
+- **Microsoft Store *(disarankan)*:** Pembaruan ditangani otomatis oleh Store.
+- **Installer Standalone:** Unduh berkas `.exe` (NSIS) atau `.msi` dari **[GitHub Releases](https://github.com/candrasp/Kensidian/releases/latest)**, lalu jalankan seperti biasa.
 
 ### macOS (Apple Silicon & Intel)
 1. Unduh berkas `.dmg`, buka berkas tersebut, lalu seret **Kensidian.app** ke folder **Applications**.
